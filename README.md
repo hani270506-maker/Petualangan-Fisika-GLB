@@ -1,1 +1,0 @@
-# Petualangan-Fisika-GLB

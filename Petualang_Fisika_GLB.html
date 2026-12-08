@@ -1,0 +1,2875 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Petualangan Fisika GLB SMA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Konfigurasi tema warna pastel & terang untuk antarmuka pembelajaran fisika
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pastel: {
+                            bg: '#F8FAFC',
+                            purple: '#A855F7',
+                            purpleLight: '#F3E8FF',
+                            mint: '#10B981',
+                            mintLight: '#D1FAE5',
+                            sky: '#0EA5E9',
+                            skyLight: '#E0F2FE',
+                            rose: '#F43F5E',
+                            roseLight: '#FFE4E6',
+                            amber: '#F59E0B',
+                            amberLight: '#FEF3C7',
+                            card: '#FFFFFF',
+                            textDark: '#1E293B',
+                            textMuted: '#64748B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script id="mathjax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F1F5F9; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+        .animate-bounce-short { animation: bounce 0.9s ease-in-out infinite alternate; }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+        @keyframes floatGentle { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+        .animate-float-gentle { animation: floatGentle 3s ease-in-out infinite; }
+        @keyframes stampPop {
+            0% { transform: scale(1.6) rotate(-8deg); opacity: 0; }
+            70% { transform: scale(0.95) rotate(-3deg); opacity: 1; }
+            100% { transform: scale(1) rotate(-3deg); opacity: 1; }
+        }
+        .stamp-solved { animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .bright-card {
+            background: #FFFFFF;
+            box-shadow: 0 10px 30px -5px rgba(99, 102, 241, 0.05), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
+            border: 1px solid #E2E8F0;
+        }
+        .soft-gradient-bg {
+            background: linear-gradient(135deg, #F0F9FF 0%, #F3E8FF 50%, #ECFDF5 100%);
+        }
+        .pan-grab { cursor: grab; }
+        .pan-grabbing { cursor: grabbing !important; }
+    </style>
+</head>
+<body class="soft-gradient-bg text-slate-800 min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+
+    <!-- TOAST NOTIFIKASI PERAYAAN HALUS (NAIK PANGKAT / SELESAI MISI) -->
+    <div id="subtle-celebration-toast" class="fixed top-5 right-5 z-50 pointer-events-none transition-all duration-500 opacity-0 translate-y-[-16px]">
+        <div class="bg-white/95 backdrop-blur-md border-2 border-amber-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-3 max-w-xs">
+            <div id="toast-icon" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">🏅</div>
+            <div>
+                <div id="toast-title" class="text-xs font-black text-slate-900 uppercase tracking-wide">Misi Selesai!</div>
+                <div id="toast-desc" class="text-[11px] font-semibold text-slate-600 leading-snug mt-0.5">+50 XP diperoleh.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ASISTEN DETEKTIF MOCHI (FULL BODY DETEKTIF DI PINGGIR TENGAH KANAN) -->
+    <div id="mochi-assistant-widget" class="hidden fixed right-3 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end pointer-events-none select-none">
+        <div id="mochi-speech-bubble" class="pointer-events-auto mb-2 mr-1 max-w-[215px] bg-white/95 backdrop-blur-md border-2 border-purple-200 rounded-2xl rounded-br-sm p-3 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <span id="mochi-mission-tag" class="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">Petunjuk Misi 1</span>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="app.cycleMochiTip()" title="Tips Berikutnya" class="text-[10px] font-bold text-slate-400 hover:text-purple-600 transition">🔄</button>
+                    <button onclick="app.toggleMochiBubble()" title="Sembunyikan Petunjuk" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 transition px-1">✕</button>
+                </div>
+            </div>
+            <p id="mochi-speech-text" class="text-[11px] font-semibold text-slate-700 leading-relaxed">
+                Klik tombol Preset (Ke Kafe, Ke Taman, atau Ke Rumah) untuk mengamati lintasan jarak dan perpindahan secara selaras!
+            </p>
+        </div>
+
+        <button id="mochi-show-bubble-btn" onclick="app.toggleMochiBubble(true)" title="Tampilkan Petunjuk Mochi" class="hidden pointer-events-auto mb-1.5 mr-1 bg-white/95 hover:bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow transition">
+            💬 Petunjuk
+        </button>
+
+        <button onclick="app.handleMochiAvatarClick()" title="Klik Mochi untuk tampilkan/ganti petunjuk!" class="pointer-events-auto group relative flex flex-col items-center focus:outline-none animate-float-gentle">
+            <svg width="88" height="118" viewBox="0 0 110 150" class="drop-shadow-md">
+                <path d="M 76 112 Q 104 102 98 78 Q 92 64 78 78 Q 70 88 72 106 Z" fill="#F97316" stroke="#9A3412" stroke-width="2"/>
+                <path d="M 98 78 Q 94 70 86 75 Q 92 84 95 88 Q 100 84 98 78 Z" fill="#FFF7ED"/>
+                <rect x="38" y="124" width="11" height="16" rx="4" fill="#475569"/>
+                <rect x="57" y="124" width="11" height="16" rx="4" fill="#475569"/>
+                <ellipse cx="42" cy="141" rx="9" ry="4.5" fill="#1E293B"/>
+                <ellipse cx="64" cy="141" rx="9" ry="4.5" fill="#1E293B"/>
+                <path d="M 33 74 L 73 74 L 80 126 L 26 126 Z" fill="#D97706" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="43,74 53,88 63,74" fill="#FEF3C7"/>
+                <polygon points="51,78 55,78 56,94 53,98 50,94" fill="#7C3AED"/>
+                <rect x="30" y="99" width="46" height="6" rx="2" fill="#78350F"/>
+                <rect x="49" y="98" width="8" height="8" rx="1.5" fill="#FBBF24" stroke="#78350F" stroke-width="1"/>
+                <path d="M 33 78 Q 18 88 22 100" fill="none" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+                <circle cx="21" cy="101" r="4.5" fill="#FFF7ED" stroke="#9A3412" stroke-width="1.5"/>
+                <line x1="21" y1="98" x2="14" y2="85" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="11" cy="77" r="9" fill="#E0F2FE" fill-opacity="0.75" stroke="#475569" stroke-width="2.5"/>
+                <path d="M 7 74 Q 10 71 14 73" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M 73 78 Q 85 90 80 103" fill="none" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+                <circle cx="80" cy="104" r="4.5" fill="#FFF7ED" stroke="#9A3412" stroke-width="1.5"/>
+                <polygon points="31,42 26,16 46,31" fill="#F97316" stroke="#9A3412" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="33,38 30,22 43,32" fill="#FED7AA"/>
+                <polygon points="75,42 80,16 60,31" fill="#F97316" stroke="#9A3412" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="73,38 76,22 63,32" fill="#FED7AA"/>
+                <ellipse cx="53" cy="52" rx="25" ry="21" fill="#F97316" stroke="#9A3412" stroke-width="2"/>
+                <path d="M 29 53 Q 39 51 53 58 Q 67 51 77 53 Q 74 71 53 72 Q 32 71 29 53 Z" fill="#FFF7ED"/>
+                <circle cx="43" cy="50" r="3.5" fill="#1E293B"/>
+                <circle cx="44" cy="49" r="1.2" fill="#FFFFFF"/>
+                <circle cx="63" cy="50" r="3.5" fill="#1E293B"/>
+                <circle cx="64" cy="49" r="1.2" fill="#FFFFFF"/>
+                <polygon points="50,56 56,56 53,60" fill="#1E293B"/>
+                <path d="M 48 63 Q 53 67 58 63" fill="none" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="25" y1="56" x2="34" y2="57" stroke="#9A3412" stroke-width="1.2" stroke-linecap="round"/>
+                <line x1="72" y1="57" x2="81" y2="56" stroke="#9A3412" stroke-width="1.2" stroke-linecap="round"/>
+                <ellipse cx="53" cy="33" rx="30" ry="5.5" fill="#78350F" stroke="#451A03" stroke-width="1.5"/>
+                <path d="M 35 32 Q 38 16 53 16 Q 68 16 71 32 Z" fill="#92400E" stroke="#451A03" stroke-width="1.5"/>
+                <rect x="35" y="28" width="36" height="4" rx="1" fill="#F59E0B"/>
+            </svg>
+            <span class="bg-purple-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow -mt-1 border border-white">
+                Detektif Mochi
+            </span>
+        </button>
+    </div>
+
+    <!-- SIDEBAR NAVIGASI GAMIFIKASI -->
+    <aside id="main-sidebar" class="hidden w-full md:w-80 bg-white/90 backdrop-blur-md border-b md:border-b-0 md:border-r border-indigo-100 p-5 flex flex-col justify-between shrink-0 shadow-xl shadow-indigo-100/30">
+        <div>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="bg-gradient-to-tr from-purple-400 via-indigo-400 to-sky-400 text-white p-3 rounded-2xl text-2xl shadow-md shadow-purple-300/40 animate-bounce-short">🕵️‍♂️</div>
+                <div>
+                    <h1 class="font-extrabold text-slate-900 leading-tight text-lg">Misi Detektif GLB</h1>
+                    <p class="text-xs text-purple-600 font-bold">Penemuan Terbimbing Fisika</p>
+                </div>
+            </div>
+
+            <div id="xp-card-container" class="mb-5 bg-gradient-to-r from-purple-500 to-indigo-500 p-4 rounded-2xl shadow-lg shadow-purple-200 text-white space-y-3 transition-all duration-300">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-purple-100 font-medium">Pangkat Detektif:</span>
+                    <span id="rank-badge" class="font-extrabold text-amber-300 bg-white/20 backdrop-blur-sm px-2.5 py-0.5 rounded-full border border-white/30 shadow-sm">🔰 Detektif Pemula</span>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-semibold text-white mb-1">
+                        <span>Total XP</span>
+                        <span id="xp-text" class="text-amber-300 font-mono font-black">0 / 1000 XP</span>
+                    </div>
+                    <div class="w-full bg-black/15 h-3 rounded-full overflow-hidden p-0.5 backdrop-blur-sm">
+                        <div id="xp-bar" class="bg-gradient-to-r from-amber-300 via-emerald-300 to-sky-300 h-full rounded-full transition-all duration-500 shadow-sm" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4 bg-purple-50/80 p-3 rounded-xl border border-purple-100">
+                <div class="flex justify-between text-xs font-bold text-purple-900 mb-1.5 uppercase tracking-wider">
+                    <span>Progres Misi</span>
+                    <span id="progress-text" class="text-purple-600">Tahap 1 / 7</span>
+                </div>
+                <div class="w-full bg-purple-200/50 h-2.5 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-gradient-to-r from-purple-400 to-sky-400 h-full transition-all duration-300" style="width: 14.2%;"></div>
+                </div>
+            </div>
+
+            <nav class="space-y-2" id="nav-container"></nav>
+
+            <!-- KONTROL EKSPERIMEN KHUSUS DETEKTIF -->
+            <div id="sidebar-extra-tools" class="mt-6 pt-5 border-t border-purple-100 space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">🕵️‍♂️ Alat Lab Ekstra</h3>
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 hover:text-purple-600 transition">
+                    <input type="checkbox" id="toggle-strobe" onchange="app.updateCurrentStageView()" class="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-400">
+                    <span>📸 Mode Stroboskopik (Jejak Foto)</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 hover:text-purple-600 transition">
+                    <input type="checkbox" id="toggle-mochi" checked onchange="app.toggleMochiVisibility()" class="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-400">
+                    <span>🦊 Tampilkan Asisten Mochi</span>
+                </label>
+            </div>
+
+            <div id="sidebar-tahap7-controls" class="hidden mt-4 pt-3 border-t border-purple-100">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Pengaturan Tahap 7</h3>
+                <label class="flex items-center gap-2 cursor-pointer text-sm font-semibold text-slate-700 hover:text-purple-600 transition">
+                    <input type="checkbox" id="toggle-graph-t7" checked onchange="app.toggleGraphT7()" class="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-400">
+                    <span>Tampilkan Grafik s-t</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="mt-6 text-xs text-center text-purple-400 font-medium border-t border-purple-100 pt-4">
+            Media Pembelajaran Fisika SMA<br>Penemuan Terbimbing GLB © 2026
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 p-4 md:p-8 max-w-6xl mx-auto w-full custom-scrollbar overflow-y-auto">
+
+        <!-- SCREEN PEMBUKA / WELCOME LANDING SCREEN -->
+        <section id="screen-welcome" class="relative bright-card p-6 md:p-10 rounded-[2.5rem] border-2 border-purple-200 text-center space-y-6 my-auto shadow-2xl max-w-4xl mx-auto overflow-hidden bg-gradient-to-b from-white via-purple-50/20 to-sky-50/40">
+            <div class="inline-block relative z-10">
+                <div class="bg-gradient-to-r from-purple-600 via-indigo-600 to-pink-500 text-white font-black text-xs md:text-sm px-6 py-1.5 rounded-full uppercase tracking-wider shadow-lg shadow-purple-300/50 border border-white/40 transform -rotate-1">
+                    🏷️ BIRO INVESTIGASI FISIKA SMA
+                </div>
+            </div>
+
+            <div class="relative flex justify-center my-2">
+                <div class="relative inline-flex items-center justify-center w-32 h-36 bg-gradient-to-tr from-amber-100 via-purple-50 to-sky-100 rounded-3xl shadow-xl shadow-purple-200/70 border-4 border-white animate-bounce-short overflow-visible pt-1">
+                    <svg width="92" height="122" viewBox="0 0 110 150" class="drop-shadow-sm">
+                        <path d="M 76 112 Q 104 102 98 78 Q 92 64 78 78 Q 70 88 72 106 Z" fill="#F97316" stroke="#9A3412" stroke-width="2"/>
+                        <path d="M 98 78 Q 94 70 86 75 Q 92 84 95 88 Q 100 84 98 78 Z" fill="#FFF7ED"/>
+                        <rect x="38" y="124" width="11" height="16" rx="4" fill="#475569"/>
+                        <rect x="57" y="124" width="11" height="16" rx="4" fill="#475569"/>
+                        <ellipse cx="42" cy="141" rx="9" ry="4.5" fill="#1E293B"/>
+                        <ellipse cx="64" cy="141" rx="9" ry="4.5" fill="#1E293B"/>
+                        <path d="M 33 74 L 73 74 L 80 126 L 26 126 Z" fill="#D97706" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="43,74 53,88 63,74" fill="#FEF3C7"/>
+                        <polygon points="51,78 55,78 56,94 53,98 50,94" fill="#7C3AED"/>
+                        <rect x="30" y="99" width="46" height="6" rx="2" fill="#78350F"/>
+                        <rect x="49" y="98" width="8" height="8" rx="1.5" fill="#FBBF24" stroke="#78350F" stroke-width="1"/>
+                        <path d="M 33 78 Q 18 88 22 100" fill="none" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+                        <circle cx="21" cy="101" r="4.5" fill="#FFF7ED" stroke="#9A3412" stroke-width="1.5"/>
+                        <line x1="21" y1="98" x2="14" y2="85" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="11" cy="77" r="9" fill="#E0F2FE" fill-opacity="0.75" stroke="#475569" stroke-width="2.5"/>
+                        <path d="M 7 74 Q 10 71 14 73" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M 73 78 Q 85 90 80 103" fill="none" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+                        <circle cx="80" cy="104" r="4.5" fill="#FFF7ED" stroke="#9A3412" stroke-width="1.5"/>
+                        <polygon points="31,42 26,16 46,31" fill="#F97316" stroke="#9A3412" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="33,38 30,22 43,32" fill="#FED7AA"/>
+                        <polygon points="75,42 80,16 60,31" fill="#F97316" stroke="#9A3412" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="73,38 76,22 63,32" fill="#FED7AA"/>
+                        <ellipse cx="53" cy="52" rx="25" ry="21" fill="#F97316" stroke="#9A3412" stroke-width="2"/>
+                        <path d="M 29 53 Q 39 51 53 58 Q 67 51 77 53 Q 74 71 53 72 Q 32 71 29 53 Z" fill="#FFF7ED"/>
+                        <circle cx="43" cy="50" r="3.5" fill="#1E293B"/>
+                        <circle cx="44" cy="49" r="1.2" fill="#FFFFFF"/>
+                        <circle cx="63" cy="50" r="3.5" fill="#1E293B"/>
+                        <circle cx="64" cy="49" r="1.2" fill="#FFFFFF"/>
+                        <polygon points="50,56 56,56 53,60" fill="#1E293B"/>
+                        <path d="M 48 63 Q 53 67 58 63" fill="none" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/>
+                        <line x1="25" y1="56" x2="34" y2="57" stroke="#9A3412" stroke-width="1.2" stroke-linecap="round"/>
+                        <line x1="72" y1="57" x2="81" y2="56" stroke="#9A3412" stroke-width="1.2" stroke-linecap="round"/>
+                        <ellipse cx="53" cy="33" rx="30" ry="5.5" fill="#78350F" stroke="#451A03" stroke-width="1.5"/>
+                        <path d="M 35 32 Q 38 16 53 16 Q 68 16 71 32 Z" fill="#92400E" stroke="#451A03" stroke-width="1.5"/>
+                        <rect x="35" y="28" width="36" height="4" rx="1" fill="#F59E0B"/>
+                    </svg>
+                    <span class="absolute -top-2 -right-2 text-2xl">✨</span>
+                    <span class="absolute -bottom-1 -left-2 text-xl">🔍</span>
+                </div>
+            </div>
+
+            <div class="space-y-3 max-w-2xl mx-auto relative z-10">
+                <h1 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-700 via-indigo-700 to-pink-600 leading-tight">
+                    MISI DETEKTIF:<br>Mengungkap Rahasia GLB!
+                </h1>
+                <p class="text-sm md:text-base text-slate-700 leading-relaxed font-medium pt-1">
+                    Halo, Calon Detektif Hebat! 🕵️‍♂️ Kota kita butuh analisis ilmiahmu untuk memecahkan misteri gerakan kendaraan. Gunakan intuisimu, pecahkan kasus grafik <strong>kinematika</strong>, dan raih pangkat <strong>MASTER GLB!</strong> 🚗
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left pt-3 max-w-3xl mx-auto relative z-10">
+                <div class="relative bg-white/90 backdrop-blur p-5 rounded-3xl border-2 border-purple-200 hover:border-purple-400 transition-all shadow-md hover:shadow-xl group">
+                    <span class="absolute -top-3 -right-2 bg-gradient-to-r from-amber-400 to-pink-500 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-sm">XP</span>
+                    <div class="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center text-3xl mb-3 shadow-inner group-hover:scale-110 transition-transform">🏎️</div>
+                    <h4 class="font-extrabold text-slate-900 text-sm mb-1">Simulasi Interaktif</h4>
+                    <p class="text-xs text-slate-600 font-medium leading-relaxed">Uji coba gerak kendaraan menuju kafe, taman, dan rumah lalu amati polanya!</p>
+                </div>
+
+                <div class="relative bg-white/90 backdrop-blur p-5 rounded-3xl border-2 border-sky-200 hover:border-sky-400 transition-all shadow-md hover:shadow-xl group">
+                    <span class="absolute -top-3 -right-2 text-xl">🚀</span>
+                    <div class="w-14 h-14 bg-sky-100 rounded-2xl flex items-center justify-center text-3xl mb-3 shadow-inner group-hover:scale-110 transition-transform">📊</div>
+                    <h4 class="font-extrabold text-slate-900 text-sm mb-1">Grafik v-t & s-t</h4>
+                    <p class="text-xs text-slate-600 font-medium leading-relaxed">Bongkar hubungan antara waktu, kecepatan, dan jarak dengan cara seru!</p>
+                </div>
+
+                <div class="relative bg-white/90 backdrop-blur p-5 rounded-3xl border-2 border-emerald-200 hover:border-emerald-400 transition-all shadow-md hover:shadow-xl group">
+                    <span class="absolute -top-3 -right-2 bg-gradient-to-r from-amber-400 to-emerald-500 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-sm">XP</span>
+                    <div class="w-14 h-14 bg-emerald-100 rounded-2xl flex items-center justify-center text-3xl mb-3 shadow-inner group-hover:scale-110 transition-transform">📝</div>
+                    <h4 class="font-extrabold text-slate-900 text-sm mb-1">Praktikum Virtual</h4>
+                    <p class="text-xs text-slate-600 font-medium leading-relaxed">Catat bukti kasus di LKM digital, selesaikan kuis visual, dan kumpulkan skor XP!</p>
+                </div>
+            </div>
+
+            <div class="pt-4 space-y-2 relative z-10">
+                <div class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-4 py-1 rounded-full border border-amber-300 shadow-sm">
+                    Mulailah Sekarang! 🔥
+                </div>
+                <div>
+                    <button onclick="app.startAppFromWelcome()" class="bg-gradient-to-r from-purple-500 via-indigo-600 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-black text-lg px-12 py-4 rounded-full transition-all transform hover:scale-105 shadow-xl shadow-purple-300/60 flex items-center gap-3 mx-auto border-2 border-white/60">
+                        <span>🚀 Mulai Investigasi Misi 1</span>
+                        <span class="text-xl">👉</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAHAP 1: JARAK VS PERPINDAHAN -->
+        <section id="tahap-1" class="tab-content hidden space-y-6">
+            <header class="bright-card p-5 rounded-3xl border border-purple-100">
+                <div class="inline-block bg-purple-100 text-purple-700 border border-purple-200 text-xs px-3.5 py-1 rounded-full font-extrabold uppercase mb-1 shadow-sm">Misi 1</div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900">Jarak (\(s\)) vs Perpindahan (\(\Delta \vec{r}\))</h2>
+                <p class="text-xs md:text-sm text-slate-600 mt-1"><strong>Panduan Amati:</strong> Coba ketiga tombol <em>Preset Destinasi</em> (Kafe, Taman, Rumah) yang posisinya selaras dengan jalur mobil. Kamu juga bisa <strong>menyeret</strong> atau <strong>zoom</strong> peta.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                    <div class="bright-card p-3 rounded-2xl border border-purple-100 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-purple-900 uppercase tracking-wider">📌 Preset Tujuan:</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="app.loadPreset('cafe')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-500 hover:text-white text-amber-950 text-xs font-bold rounded-xl transition border border-amber-200">☕ Ke Kafe (10m T)</button>
+                            <button onclick="app.loadPreset('park')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-950 text-xs font-bold rounded-xl transition border border-emerald-200">🌳 Ke Taman (8m T, 6m U)</button>
+                            <button onclick="app.loadPreset('home')" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-950 text-xs font-bold rounded-xl transition border border-sky-200">🏠 Ke Rumah (10m T, 4m B)</button>
+                        </div>
+                    </div>
+
+                    <div class="relative bg-sky-50/60 rounded-2xl border border-sky-200 overflow-hidden shadow-md flex flex-col">
+                        <!-- BARIS INFORMASI & KONTROL ZOOM/GESER MISI 1 -->
+                        <div class="absolute top-3 left-3 right-3 flex flex-wrap justify-between items-center gap-2 pointer-events-none z-10">
+                            <div class="flex items-center gap-1.5 pointer-events-auto">
+                                <div class="bg-white/90 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-mono text-slate-700 shadow-sm">
+                                    Zoom: <span id="zoomLabelT1" class="text-purple-600 font-bold">100%</span>
+                                </div>
+                                <div class="flex items-center bg-white/90 backdrop-blur rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                                    <button onclick="app.zoomSim1(1.2)" class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-purple-50 hover:text-purple-700" title="Perbesar">+</button>
+                                    <button onclick="app.zoomSim1(0.83)" class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-purple-50 hover:text-purple-700 border-x border-slate-200" title="Perkecil">−</button>
+                                    <button onclick="app.resetCameraSim1()" class="px-2 py-1 text-[10px] font-bold text-purple-700 hover:bg-purple-50" title="Reset Posisi & Zoom">Reset</button>
+                                </div>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="flex items-center gap-1 text-[11px] bg-amber-100/95 border border-amber-300 text-amber-800 px-2 py-1 rounded font-semibold shadow-sm">
+                                    🍪 Jarak (s)
+                                </span>
+                                <span class="flex items-center gap-1 text-[11px] bg-emerald-100/95 border border-emerald-300 text-emerald-800 px-2 py-1 rounded font-semibold shadow-sm">
+                                    <span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span> Perpindahan (Δr)
+                                </span>
+                            </div>
+                        </div>
+
+                        <canvas id="simCanvas1" class="w-full h-[340px] bg-emerald-50/30 pan-grab" title="Seret untuk menggeser tampilan, scroll untuk zoom"></canvas>
+
+                        <div class="p-3 bg-white border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <div class="grid grid-cols-3 gap-1 w-32">
+                                    <div></div>
+                                    <button onclick="app.steerT1('up')" class="p-2 bg-purple-100 hover:bg-purple-600 hover:text-white text-purple-900 rounded-xl text-xs transition border border-purple-200 shadow-sm" title="Utara"><i class="fa-solid fa-arrow-up"></i></button>
+                                    <div></div>
+                                    <button onclick="app.steerT1('left')" class="p-2 bg-purple-100 hover:bg-purple-600 hover:text-white text-purple-900 rounded-xl text-xs transition border border-purple-200 shadow-sm" title="Barat"><i class="fa-solid fa-arrow-left"></i></button>
+                                    <button onclick="app.steerT1('down')" class="p-2 bg-purple-100 hover:bg-purple-600 hover:text-white text-purple-900 rounded-xl text-xs transition border border-purple-200 shadow-sm" title="Selatan"><i class="fa-solid fa-arrow-down"></i></button>
+                                    <button onclick="app.steerT1('right')" class="p-2 bg-purple-100 hover:bg-purple-600 hover:text-white text-purple-900 rounded-xl text-xs transition border border-purple-200 shadow-sm" title="Timur"><i class="fa-solid fa-arrow-right"></i></button>
+                                </div>
+                                <div class="text-xs text-slate-500 font-medium">
+                                    <p class="font-semibold text-slate-700">Arah Mobil:</p>
+                                    <p id="txtHeading1" class="text-purple-600 font-bold">Timur (0°)</p>
+                                    <p id="txtDest1" class="text-[11px] text-amber-700 font-semibold mt-0.5">Tujuan: Bebas</p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-2">
+                                <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                                    <label for="speedRange1">Kelajuan (v): <span id="speedVal1" class="text-purple-600 font-mono font-bold">2.0</span> m/s</label>
+                                    <span id="timeCounter1" class="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">t = 0.0 s</span>
+                                </div>
+                                <input type="range" id="speedRange1" min="0.5" max="5.0" step="0.5" value="2.0" oninput="app.onSpeedChangeT1(this.value)" class="w-full accent-purple-500 bg-slate-200 rounded h-1.5 cursor-pointer">
+                                <div class="flex items-center gap-2 mt-1">
+                                    <button id="btnPlay1" onclick="app.togglePlayT1()" class="flex-1 py-2 bg-gradient-to-r from-emerald-400 to-teal-500 text-white rounded-xl text-xs font-extrabold transition shadow-md hover:from-emerald-500 hover:to-teal-600">
+                                        ▶️ <span id="playText1">Mulai</span>
+                                    </button>
+                                    <button onclick="app.resetSimT1()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition border border-slate-200">🔄 Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-purple-50/80 border border-purple-200 rounded-2xl p-4 text-xs leading-relaxed text-purple-950 flex items-start gap-3">
+                        <span class="text-lg">💡</span>
+                        <div>
+                            <strong class="text-purple-950 font-extrabold">Temuan Konsep:</strong>
+                            <p id="dynamicConceptText1" class="mt-1">
+                                <strong>Jarak (s)</strong> adalah panjang seluruh lintasan yang ditempuh (skalar, selalu bertambah).
+                                <strong>Perpindahan (Δr)</strong> adalah garis lurus dari posisi awal ke posisi akhir (vektor).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white border-l-4 border-amber-400 p-4 rounded-2xl border-y border-r border-purple-100 shadow-sm">
+                            <span class="text-xs font-bold text-slate-400 uppercase">Jarak (s)</span>
+                            <div class="mt-2 flex items-baseline gap-1">
+                                <span id="metricDistance1" class="text-2xl font-black text-amber-500 font-mono">0.00</span>
+                                <span class="text-xs font-bold text-slate-400">m</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1 font-medium">Skalar (Total Lintasan)</p>
+                        </div>
+                        <div class="bg-white border-l-4 border-emerald-400 p-4 rounded-2xl border-y border-r border-purple-100 shadow-sm">
+                            <span class="text-xs font-bold text-slate-400 uppercase">Perpindahan (Δr)</span>
+                            <div class="mt-2 flex items-baseline gap-1">
+                                <span id="metricDisplacement1" class="text-2xl font-black text-emerald-500 font-mono">0.00</span>
+                                <span class="text-xs font-bold text-slate-400">m</span>
+                            </div>
+                            <p id="metricDisplacementDir1" class="text-[11px] text-emerald-700 font-semibold mt-1 truncate">Arah: 0° dari Awal</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-purple-100 text-xs shadow-sm space-y-2">
+                        <h3 class="font-black text-slate-800 text-xs uppercase tracking-wider flex justify-between">
+                            <span>Formulasi Matematis</span>
+                            <span class="text-purple-600 font-mono">Awal: (0, 0)</span>
+                        </h3>
+                        <div class="bg-purple-50/70 p-2.5 rounded-xl border border-purple-100 font-mono text-[11px] flex justify-between">
+                            <span class="text-amber-700 font-bold">s = ∑ |Δsᵢ|</span>
+                            <span id="calcDistanceForm1" class="text-slate-800 font-bold">0.00 m</span>
+                        </div>
+                        <div class="bg-purple-50/70 p-2.5 rounded-xl border border-purple-100 font-mono text-[11px] flex justify-between">
+                            <span class="text-emerald-700 font-bold">Δr = √(x² + y²)</span>
+                            <span id="calcDisplacementForm1" class="text-slate-800 font-bold">√(0.0² + 0.0²) = 0.00 m</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bright-card border-2 border-purple-200 p-6 rounded-3xl space-y-4 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-purple-600 font-black text-lg"><span>🧩</span> Kuis Tantangan Misi 1</div>
+                    <span id="quiz1-progress-badge" class="text-xs font-extrabold bg-purple-100 text-purple-700 px-3 py-1 rounded-full border border-purple-200 shadow-sm">Soal 1 dari 3</span>
+                </div>
+                <div id="quiz1-question-container" class="space-y-4"></div>
+                <div class="flex items-center gap-4 pt-2">
+                    <button id="quiz1-btn" onclick="app.submitQuiz1Step()" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black py-3 px-8 rounded-2xl text-sm transition shadow-lg shadow-purple-200 hover:from-purple-600 hover:to-indigo-600">Kirim Jawaban</button>
+                    <div id="quiz1-feedback" class="text-sm font-semibold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAHAP 2: KECEPATAN & ARAH -->
+        <section id="tahap-2" class="tab-content hidden space-y-6">
+            <header class="bright-card p-5 rounded-3xl border border-purple-100">
+                <div class="inline-block bg-purple-100 text-purple-700 border border-purple-200 text-xs px-3.5 py-1 rounded-full font-extrabold uppercase mb-1 shadow-sm">Misi 2</div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900">Kecepatan & Arah Gerak (\(+v\) vs \(-v\))</h2>
+                <p class="text-xs md:text-sm text-slate-600 mt-1"><strong>Panduan Amati:</strong> Geser slider kecepatan Mobil A dan aktifkan Mobil B untuk mengamati pergerakan dua kendaraan sekaligus di jalur kota!</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-5">
+                    <h3 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3 flex items-center justify-between">
+                        <span>🎛️ Radar Kecepatan</span>
+                        <span id="speedometer-badge" class="text-xs bg-purple-50 text-purple-600 font-bold px-3 py-1 rounded-full border border-purple-200 shadow-sm font-mono">Kelajuan A: 5 m/s</span>
+                    </h3>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Kecepatan Mobil A (\(v_A\)):</span>
+                            <span id="v1-val" class="font-black text-purple-600 font-mono text-base">+5 m/s</span>
+                        </div>
+                        <input type="range" id="v1-slider" min="-20" max="20" value="5" step="1" oninput="app.updateT2()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+
+                    <div class="p-4 bg-sky-50/70 rounded-2xl border border-sky-100 space-y-3">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-sky-900">
+                            <input type="checkbox" id="toggle-car-b-misi2" onchange="app.updateT2()" class="w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-400" checked>
+                            <span>🚗 Aktifkan Mobil B (Kendaraan Pembanding)</span>
+                        </label>
+                        <div id="car-b-controls-misi2" class="space-y-1">
+                            <div class="flex justify-between text-xs font-semibold text-slate-700">
+                                <span>Kecepatan Mobil B (\(v_B\)):</span>
+                                <span id="vB-val" class="font-black text-sky-600 font-mono">+10 m/s</span>
+                            </div>
+                            <input type="range" id="vB-slider" min="-20" max="20" value="10" step="1" oninput="app.updateT2()" class="w-full accent-sky-500 bg-slate-200">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>🔍 Rentang Lintasan:</span>
+                            <span id="zoom1-val" class="font-semibold text-slate-500 font-mono">300 m</span>
+                        </div>
+                        <input type="range" id="zoom1-slider" min="50" max="300" value="300" step="10" oninput="app.updateT2()" class="w-full accent-slate-400 bg-slate-200">
+                    </div>
+                    <hr class="border-slate-100">
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="app.startT2()" class="bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black py-2.5 rounded-xl text-sm transition shadow-md shadow-emerald-200 hover:from-emerald-500 hover:to-teal-600">▶️ Mulai</button>
+                        <button onclick="app.pauseT2()" class="bg-gradient-to-r from-amber-400 to-orange-400 text-white font-black py-2.5 rounded-xl text-sm transition shadow-md shadow-amber-200 hover:from-amber-500 hover:to-orange-500">⏸️ Pause</button>
+                        <button onclick="app.resetT2()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition border border-slate-200">🔄 Reset</button>
+                    </div>
+                    <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-100 space-y-2 font-mono">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-600 font-semibold">Waktu (\(t\)):</span>
+                            <span id="t1-timer" class="font-black text-amber-600">0.0 s</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-600 font-semibold">Posisi Mobil A (\(s_A\)):</span>
+                            <span id="t1-pos" class="font-black text-purple-600">0.0 m</span>
+                        </div>
+                        <div id="pos-car-b-display" class="flex justify-between text-sm">
+                            <span class="text-slate-600 font-semibold">Posisi Mobil B (\(s_B\)):</span>
+                            <span id="t1-pos-b" class="font-black text-sky-600">0.0 m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bright-card p-6 rounded-3xl border border-purple-100 flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-bold text-slate-900 text-base">🛣️ Visualisasi Arah Gerak</h3>
+                        <span class="text-xs text-purple-700 font-bold bg-purple-50 px-3 py-1 rounded-full border border-purple-200 shadow-sm">Ungu = Mobil A | Biru = Mobil B</span>
+                    </div>
+                    <div class="w-full bg-gradient-to-b from-sky-100/70 to-emerald-50/50 rounded-2xl p-4 overflow-hidden shadow-inner flex items-center min-h-[260px] border border-sky-100" id="track-container-1"></div>
+                    <p class="text-xs font-semibold text-slate-500 mt-2 text-center">Tanda negatif pada kecepatan menunjukkan arah gerak ke kiri (sumbu X negatif), bukan mobil mengerem.</p>
+                </div>
+            </div>
+
+            <div class="bright-card border-2 border-purple-200 p-6 rounded-3xl space-y-4 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-purple-600 font-black text-lg"><span>🧩</span> Kuis Tantangan Misi 2</div>
+                    <span id="quiz2-progress-badge" class="text-xs font-extrabold bg-purple-100 text-purple-700 px-3 py-1 rounded-full border border-purple-200 shadow-sm">Soal 1 dari 3</span>
+                </div>
+                <div id="quiz2-question-container" class="space-y-4"></div>
+                <div class="flex items-center gap-4 pt-2">
+                    <button id="quiz2-btn" onclick="app.submitQuiz2Step()" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black py-3 px-8 rounded-2xl text-sm transition shadow-lg shadow-purple-200 hover:from-purple-600 hover:to-indigo-600">Kirim Jawaban</button>
+                    <div id="quiz2-feedback" class="text-sm font-semibold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAHAP 3: TITIK ACUAN AWAL & BENDA DIAM -->
+        <section id="tahap-3" class="tab-content hidden space-y-6">
+            <header class="bright-card p-5 rounded-3xl border border-purple-100">
+                <div class="inline-block bg-purple-100 text-purple-700 border border-purple-200 text-xs px-3.5 py-1 rounded-full font-extrabold uppercase mb-1 shadow-sm">Misi 3</div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900">Posisi Awal (\(s_0\)) & Kondisi Diam (\(v = 0\))</h2>
+                <p class="text-xs md:text-sm text-slate-600 mt-1"><strong>Panduan Amati:</strong> Atur \(v = 0\text{ m/s}\), lalu ubah posisi awal \(s_0\) dan waktu \(t\). Gunakan tombol Zoom & Geser pada lintasan untuk melihat detail koordinat.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-5">
+                    <h3 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3">🎛️ Kontrol Posisi Awal</h3>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Posisi Awal (\(s_0\)):</span>
+                            <span id="s0-3-val" class="font-black text-purple-600 font-mono">20 m</span>
+                        </div>
+                        <input type="range" id="s0-3-slider" min="-100" max="100" value="20" step="5" oninput="app.updateT3()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Kecepatan (\(v\)):</span>
+                            <span id="v3-val" class="font-black text-purple-600 font-mono">0 m/s</span>
+                        </div>
+                        <input type="range" id="v3-slider" min="-20" max="20" value="0" step="1" oninput="app.updateT3()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Waktu (\(t\)):</span>
+                            <span id="t3-val" class="font-black text-purple-600 font-mono">4.0 s</span>
+                        </div>
+                        <input type="range" id="t3-slider" min="0" max="10" value="4" step="0.5" oninput="app.updateT3()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div class="bg-purple-50/80 p-5 rounded-2xl border border-purple-200 text-center space-y-1">
+                        <span class="text-xs text-purple-700 uppercase font-extrabold tracking-wider block">Posisi Saat Ini (\(s\))</span>
+                        <div id="t3-pos-display" class="text-3xl font-black text-amber-500 font-mono">20.0 m</div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bright-card p-6 rounded-3xl border border-purple-100 flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h3 class="font-bold text-slate-900 text-base">🛣️ Lintasan & Titik Acuan \(0\text{ m}\)</h3>
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">Seret untuk geser •</span>
+                            <div class="flex items-center bg-purple-50 rounded-lg border border-purple-200 overflow-hidden">
+                                <button onclick="app.zoomTrack('track-container-3', 1.3)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200">+</button>
+                                <button onclick="app.zoomTrack('track-container-3', 0.77)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200 border-x border-purple-200">−</button>
+                                <button onclick="app.resetTrackView('track-container-3')" class="px-2.5 py-1 text-[11px] font-bold text-purple-800 hover:bg-purple-200">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full bg-gradient-to-b from-sky-100/70 to-emerald-50/50 rounded-2xl p-4 overflow-hidden shadow-inner flex items-center min-h-[260px] border border-sky-100 pan-grab" id="track-container-3"></div>
+                </div>
+            </div>
+
+            <div class="bright-card border-2 border-purple-200 p-6 rounded-3xl space-y-4 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-purple-600 font-black text-lg"><span>🧩</span> Kuis Tantangan Misi 3</div>
+                    <span id="quiz3-progress-badge" class="text-xs font-extrabold bg-purple-100 text-purple-700 px-3 py-1 rounded-full border border-purple-200 shadow-sm">Soal 1 dari 3</span>
+                </div>
+                <div id="quiz3-question-container" class="space-y-4"></div>
+                <div class="flex items-center gap-4 pt-2">
+                    <button id="quiz3-btn" onclick="app.submitQuiz3Step()" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black py-3 px-8 rounded-2xl text-sm transition shadow-lg shadow-purple-200 hover:from-purple-600 hover:to-indigo-600">Kirim Jawaban</button>
+                    <div id="quiz3-feedback" class="text-sm font-semibold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAHAP 4: FORMULASI POSISI s = s0 + v.t -->
+        <section id="tahap-4" class="tab-content hidden space-y-6">
+            <header class="bright-card p-5 rounded-3xl border border-purple-100">
+                <div class="inline-block bg-purple-100 text-purple-700 border border-purple-200 text-xs px-3.5 py-1 rounded-full font-extrabold uppercase mb-1 shadow-sm">Misi 4</div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900">Menemukan Persamaan Posisi GLB (\(s = s_0 + v \cdot t\))</h2>
+                <p class="text-xs md:text-sm text-slate-600 mt-1"><strong>Panduan Amati:</strong> Perhatikan bagaimana posisi akhir \(s\) terbentuk dari posisi awal \(s_0\) ditambah perpindahan \(v \cdot t\). Kamu bisa menggeser dan melakukan zoom pada jalan raya.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-5">
+                    <h3 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3">🎛️ Eksperimen Persamaan GLB</h3>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Posisi Awal (\(s_0\)):</span>
+                            <span id="s0-2-val" class="font-black text-purple-600 font-mono">0 m</span>
+                        </div>
+                        <input type="range" id="s0-2-slider" min="-100" max="100" value="0" step="5" oninput="app.updateT4()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Kecepatan (\(v\)):</span>
+                            <span id="v2-val" class="font-black text-purple-600 font-mono">10 m/s</span>
+                        </div>
+                        <input type="range" id="v2-slider" min="-20" max="20" value="10" step="1" oninput="app.updateT4()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Waktu (\(t\)):</span>
+                            <span id="t2-val" class="font-black text-purple-600 font-mono">5.0 s</span>
+                        </div>
+                        <input type="range" id="t2-slider" min="0" max="10" value="5" step="0.5" oninput="app.updateT4()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div class="bg-purple-50/80 p-5 rounded-2xl border border-purple-200 text-center space-y-2">
+                        <span class="text-xs text-purple-700 uppercase font-extrabold tracking-wider block">Substitusi Rumus GLB</span>
+                        <div id="t2-area-calc" class="text-xs text-slate-600 font-mono font-semibold">s = 0m + (10 m/s × 5.0 s)</div>
+                        <div id="t2-pos-display" class="text-3xl font-black text-amber-500 font-mono">50.0 m</div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bright-card p-6 rounded-3xl border border-purple-100 flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h3 class="font-bold text-slate-900 text-base">🛣️ Visualisasi Posisi Awal & Perpindahan</h3>
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">Seret untuk geser •</span>
+                            <div class="flex items-center bg-purple-50 rounded-lg border border-purple-200 overflow-hidden">
+                                <button onclick="app.zoomTrack('track-container-2', 1.3)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200">+</button>
+                                <button onclick="app.zoomTrack('track-container-2', 0.77)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200 border-x border-purple-200">−</button>
+                                <button onclick="app.resetTrackView('track-container-2')" class="px-2.5 py-1 text-[11px] font-bold text-purple-800 hover:bg-purple-200">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full bg-gradient-to-b from-sky-100/70 to-emerald-50/50 rounded-2xl p-4 overflow-hidden shadow-inner flex items-center min-h-[260px] border border-sky-100 pan-grab" id="track-container-2"></div>
+                </div>
+            </div>
+
+            <div class="bright-card border-2 border-purple-200 p-6 rounded-3xl space-y-4 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-purple-600 font-black text-lg"><span>🧩</span> Kuis Tantangan Misi 4</div>
+                    <span id="quiz4-progress-badge" class="text-xs font-extrabold bg-purple-100 text-purple-700 px-3 py-1 rounded-full border border-purple-200 shadow-sm">Soal 1 dari 3</span>
+                </div>
+                <div id="quiz4-question-container" class="space-y-4"></div>
+                <div class="flex items-center gap-4 pt-2">
+                    <button id="quiz4-btn" onclick="app.submitQuiz4Step()" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black py-3 px-8 rounded-2xl text-sm transition shadow-lg shadow-purple-200 hover:from-purple-600 hover:to-indigo-600">Kirim Jawaban</button>
+                    <div id="quiz4-feedback" class="text-sm font-semibold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAHAP 5: GRAFIK KINEMATIKA v-t & LUAS KURVA -->
+        <section id="tahap-5" class="tab-content hidden space-y-6">
+            <header class="bright-card p-5 rounded-3xl border border-purple-100">
+                <div class="inline-block bg-purple-100 text-purple-700 border border-purple-200 text-xs px-3.5 py-1 rounded-full font-extrabold uppercase mb-1 shadow-sm">Misi 5 (Grafik v–t)</div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900">Membuktikan Jarak Tempuh Melalui Luas Grafik (\(v\text{–}t\))</h2>
+                <p class="text-xs md:text-sm text-slate-600 mt-1"><strong>Panduan Amati:</strong> Geser kursor di atas grafik untuk melakukan <em>scrubbing</em> waktu. Luas daerah persegi panjang (\(v \times t\)) terbukti bernilai persis sama dengan besar perpindahan (\(\Delta s\)).</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-5">
+                    <h3 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3">🎛️ Kontrol Grafik \(v\text{–}t\)</h3>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Kecepatan (\(v\)):</span>
+                            <span id="v6-val" class="font-black text-purple-600 font-mono">+12 m/s</span>
+                        </div>
+                        <input type="range" id="v6-slider" min="-20" max="20" value="12" step="1" oninput="app.updateT5()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Waktu (\(t\)):</span>
+                            <span id="t6-val" class="font-black text-purple-600 font-mono">5.0 s</span>
+                        </div>
+                        <input type="range" id="t6-slider" min="0" max="10" value="5" step="0.1" oninput="app.updateT5()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div class="bg-purple-50/80 p-5 rounded-2xl border border-purple-200 text-center space-y-1">
+                        <span class="text-xs text-purple-700 uppercase font-extrabold tracking-wider block">Luas Daerah Persegi Panjang (\(\Delta s\))</span>
+                        <div id="t6-area-display" class="text-2xl font-black text-emerald-600 font-mono">Luas = 60.0 m</div>
+                        <span class="text-[11px] text-slate-500 block mt-1">Perpindahan = \(v \times t\)</span>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bright-card p-6 rounded-3xl border border-purple-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-bold text-slate-900 text-base">📊 Grafik Kecepatan (\(v\)) vs Waktu (\(t\)) & Arsiran Luas</h3>
+                            <span class="text-[11px] text-purple-600 font-bold bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200">✨ Geser kursor di grafik untuk Scrubbing</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-2xl p-2 border border-slate-800 overflow-hidden flex items-center justify-center min-h-[280px] cursor-crosshair" id="graph-container-vt"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bright-card border-2 border-purple-200 p-6 rounded-3xl space-y-4 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-purple-600 font-black text-lg"><span>🧩</span> Kuis Tantangan Misi 5</div>
+                    <span id="quiz5-progress-badge" class="text-xs font-extrabold bg-purple-100 text-purple-700 px-3 py-1 rounded-full border border-purple-200 shadow-sm">Soal 1 dari 3</span>
+                </div>
+                <div id="quiz5-question-container" class="space-y-4"></div>
+                <div class="flex items-center gap-4 pt-2">
+                    <button id="quiz5-btn" onclick="app.submitQuiz5Step()" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black py-3 px-8 rounded-2xl text-sm transition shadow-lg shadow-purple-200 hover:from-purple-600 hover:to-indigo-600">Kirim Jawaban</button>
+                    <div id="quiz5-feedback" class="text-sm font-semibold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAHAP 6: GRAFIK KINEMATIKA s-t -->
+        <section id="tahap-6" class="tab-content hidden space-y-6">
+            <header class="bright-card p-5 rounded-3xl border border-purple-100">
+                <div class="inline-block bg-purple-100 text-purple-700 border border-purple-200 text-xs px-3.5 py-1 rounded-full font-extrabold uppercase mb-1 shadow-sm">Misi 6 (Grafik s–t)</div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900">Analisis Grafik Posisi terhadap Waktu (\(s\text{–}t\))</h2>
+                <p class="text-xs md:text-sm text-slate-600 mt-1"><strong>Panduan Amati:</strong> Geser kursor pada grafik untuk menyorot koordinat. Lintasan mobil di atas juga bisa kamu <strong>geser & zoom</strong> untuk mengamati perubahannya.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-5">
+                    <h3 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3">🎛️ Kontrol Grafik \(s\text{–}t\)</h3>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Posisi Awal (\(s_0\)):</span>
+                            <span id="s0-4-val" class="font-black text-purple-600 font-mono">-20 m</span>
+                        </div>
+                        <input type="range" id="s0-4-slider" min="-100" max="100" value="-20" step="5" oninput="app.updateT6()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Kecepatan (\(v\)):</span>
+                            <span id="v4-val" class="font-black text-purple-600 font-mono">8 m/s</span>
+                        </div>
+                        <input type="range" id="v4-slider" min="-20" max="20" value="8" step="1" oninput="app.updateT6()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Waktu (\(t\)):</span>
+                            <span id="t4-val" class="font-black text-purple-600 font-mono">5.0 s</span>
+                        </div>
+                        <input type="range" id="t4-slider" min="0" max="10" value="5" step="0.1" oninput="app.updateT6()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+
+                    <label class="flex items-center gap-2 p-3 bg-purple-50 rounded-2xl border border-purple-200 cursor-pointer text-xs font-bold text-purple-900 hover:bg-purple-100 transition">
+                        <input type="checkbox" id="show-gradient-t6" onchange="app.updateT6()" class="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-400">
+                        <span>📐 Tampilkan Segitiga Gradien (v = Δs/Δt)</span>
+                    </label>
+
+                    <div class="bg-purple-50/80 p-5 rounded-2xl border border-purple-200 text-center space-y-1">
+                        <span class="text-xs text-purple-700 uppercase font-extrabold tracking-wider block">Persamaan Posisi \(s(t)\)</span>
+                        <div id="t4-latex-display" class="text-sm font-black text-purple-900 overflow-x-auto py-1"></div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bright-card p-6 rounded-3xl border border-purple-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h3 class="font-bold text-slate-900 text-base">🛣️ Lintasan Mobil (Horizontal Datar)</h3>
+                            <div class="flex items-center gap-1.5 text-xs">
+                                <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">Seret untuk geser •</span>
+                                <div class="flex items-center bg-purple-50 rounded-lg border border-purple-200 overflow-hidden">
+                                    <button onclick="app.zoomTrack('track-container-4', 1.3)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200">+</button>
+                                    <button onclick="app.zoomTrack('track-container-4', 0.77)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200 border-x border-purple-200">−</button>
+                                    <button onclick="app.resetTrackView('track-container-4')" class="px-2.5 py-1 text-[11px] font-bold text-purple-800 hover:bg-purple-200">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-full bg-gradient-to-b from-sky-100/70 to-emerald-50/50 rounded-2xl p-4 overflow-hidden shadow-inner flex items-center min-h-[220px] border border-sky-100 pan-grab" id="track-container-4"></div>
+                    </div>
+                    <div class="bright-card p-6 rounded-3xl border border-purple-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-bold text-slate-900 text-base">📊 Grafik Posisi (\(s\)) vs Waktu (\(t\))</h3>
+                            <span class="text-[11px] text-purple-600 font-bold bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200">✨ Geser kursor di grafik untuk Scrubbing</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-2xl p-2 border border-slate-800 overflow-hidden flex items-center justify-center min-h-[280px] cursor-crosshair" id="graph-container-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bright-card border-2 border-purple-200 p-6 rounded-3xl space-y-4 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-purple-600 font-black text-lg"><span>🧩</span> Kuis Tantangan Misi 6</div>
+                    <span id="quiz6-progress-badge" class="text-xs font-extrabold bg-purple-100 text-purple-700 px-3 py-1 rounded-full border border-purple-200 shadow-sm">Soal 1 dari 3</span>
+                </div>
+                <div id="quiz6-question-container" class="space-y-4"></div>
+                <div class="flex items-center gap-4 pt-2">
+                    <button id="quiz6-btn" onclick="app.submitQuiz6Step()" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black py-3 px-8 rounded-2xl text-sm transition shadow-lg shadow-purple-200 hover:from-purple-600 hover:to-indigo-600">Kirim Jawaban</button>
+                    <div id="quiz6-feedback" class="text-sm font-semibold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAHAP 7: PRAKTIKUM MASTER LKM -->
+        <section id="tahap-7" class="tab-content hidden space-y-6">
+            <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 bright-card p-5 rounded-3xl border border-purple-100">
+                <div>
+                    <div class="inline-block bg-purple-100 text-purple-700 border border-purple-200 text-xs px-3.5 py-1 rounded-full font-extrabold uppercase mb-1 shadow-sm">Misi Final 7</div>
+                    <h2 class="text-2xl md:text-3xl font-black text-slate-900">Laboratorium Virtual & LKM GLB</h2>
+                </div>
+                <div class="bg-emerald-100 border border-emerald-300 text-emerald-800 px-4 py-2 rounded-2xl text-xs font-black flex items-center gap-2 shadow-sm">
+                    <span>🎓</span> Tahap Praktikum & Kesimpulan
+                </div>
+            </header>
+
+            <!-- MINI GAME: PAPAN KASUS DETEKTIF (KARTU FORENSIK 50 XP) -->
+            <div class="bright-card p-6 rounded-3xl border-2 border-indigo-200 space-y-4 shadow-md bg-gradient-to-br from-indigo-50/40 via-purple-50/30 to-white">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-indigo-950 text-sm uppercase tracking-wider flex items-center gap-2">
+                        <span>🕵️‍♂️ Mini Game: Papan Bukti Forensik GLB (+50 XP)</span>
+                    </h3>
+                    <span id="caseboard-status" class="text-xs font-bold text-indigo-600 bg-indigo-100 px-3 py-1 rounded-full border border-indigo-200">Pilih 1 Kartu dari Setiap Baris</span>
+                </div>
+                <p class="text-xs text-slate-600">Klik kartu kesaksian, kartu grafik, dan kartu persamaan yang saling berkesesuaian untuk memecahkan bukti forensik!</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <span class="text-[11px] font-extrabold text-indigo-600 uppercase block mb-1">1. Kartu Kesaksian Saksi</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="card-group-statement">
+                            <button onclick="app.selectCard('statement', '1')" id="card-s-1" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-medium hover:border-purple-300 transition shadow-sm">
+                                📜 "Mobil berangkat dari 0m ke kanan dengan kelajuan konstan 10m/s."
+                            </button>
+                            <button onclick="app.selectCard('statement', '2')" id="card-s-2" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-medium hover:border-purple-300 transition shadow-sm">
+                                📜 "Mobil terparkir diam di koordinat +20m selama 5 sekon."
+                            </button>
+                            <button onclick="app.selectCard('statement', '3')" id="card-s-3" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-medium hover:border-purple-300 transition shadow-sm">
+                                📜 "Mobil bergerak mundur dari 0m dengan kecepatan -10m/s."
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="text-[11px] font-extrabold text-indigo-600 uppercase block mb-1">2. Kartu Pola Grafik s-t</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="card-group-graph">
+                            <button onclick="app.selectCard('graph', '3')" id="card-g-3" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-medium hover:border-purple-300 transition shadow-sm">
+                                📈 "Garis lurus miring turun menuju kawasan sumbu negatif."
+                            </button>
+                            <button onclick="app.selectCard('graph', '1')" id="card-g-1" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-medium hover:border-purple-300 transition shadow-sm">
+                                📈 "Garis miring naik secara konstan dari titik acuan 0m."
+                            </button>
+                            <button onclick="app.selectCard('graph', '2')" id="card-g-2" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-medium hover:border-purple-300 transition shadow-sm">
+                                📈 "Garis horizontal mendatar sejajar sumbu waktu pada s = +20m."
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="text-[11px] font-extrabold text-indigo-600 uppercase block mb-1">3. Kartu Persamaan Matematika</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="card-group-equation">
+                            <button onclick="app.selectCard('equation', '2')" id="card-e-2" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-semibold font-mono hover:border-purple-300 transition shadow-sm">
+                                🧮 s(t) = 20 + (0 · t)
+                            </button>
+                            <button onclick="app.selectCard('equation', '1')" id="card-e-1" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-semibold font-mono hover:border-purple-300 transition shadow-sm">
+                                🧮 s(t) = 0 + (10 · t)
+                            </button>
+                            <button onclick="app.selectCard('equation', '3')" id="card-e-3" class="case-card p-3 rounded-2xl border border-slate-200 bg-white text-left text-xs font-semibold font-mono hover:border-purple-300 transition shadow-sm">
+                                🧮 s(t) = 0 + (-10 · t)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2">
+                    <button onclick="app.verifyCaseboardCards()" class="px-5 py-2.5 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-extrabold rounded-xl text-xs shadow-md transition">
+                        🔍 Verifikasi Kategori Kartu Terpilih
+                    </button>
+                    <span id="caseboard-feedback" class="text-xs font-bold"></span>
+                </div>
+            </div>
+
+            <!-- TANTANGAN SPEED TRAP (50 XP) -->
+            <div class="bright-card p-6 rounded-3xl border border-amber-200 space-y-4 bg-amber-50/30">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-amber-900 text-xs uppercase tracking-wider flex items-center gap-2">
+                        <span>🎯 Tantangan Pencegat Kecepatan (Speed Trap +50 XP)</span>
+                    </h3>
+                    <span id="speedtrap-target-badge" class="text-xs font-extrabold text-amber-800 bg-amber-100 px-3 py-1 rounded-full border border-amber-200">Target: Belum Diambil</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div class="space-y-2">
+                        <button onclick="app.setupSpeedTrapChallenge()" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black rounded-xl text-xs transition shadow-sm">
+                            🎲 Ambil Skenario Misi Pencegatan
+                        </button>
+                        <p id="speedtrap-hint" class="text-xs text-slate-600 font-medium">Klik tombol untuk memperoleh koordinat target awal (\(s_0\)) & waktu (\(t\)).</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-amber-200 space-y-3">
+                        <span class="text-xs font-bold text-slate-700 block">Atur Kecepatan (\(v\)) Anda untuk Mencegat:</span>
+                        <div class="flex items-center gap-3">
+                            <input type="range" id="v-speedtrap-slider" min="-20" max="20" value="0" step="1" oninput="app.onSpeedTrapSliderChange(this.value)" class="flex-1 accent-amber-500 bg-slate-200">
+                            <span id="v-speedtrap-val" class="text-sm font-black text-amber-600 font-mono w-16 text-right">0 m/s</span>
+                        </div>
+                        <button onclick="app.submitSpeedTrapToTable()" class="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold rounded-xl text-xs shadow-md transition hover:from-amber-600 hover:to-orange-600">
+                            📌 Masukkan Ke Tabel Tantangan (+50 XP)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-3">
+                <h3 class="font-extrabold text-purple-900 text-xs uppercase tracking-wider">⚡ Skenario Uji Praktikum</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <button onclick="app.setScenario(1)" class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-950 p-3.5 rounded-2xl text-left text-xs font-bold transition shadow-sm">
+                        📌 <strong>Skenario 1:</strong> Maju Normal<br><span class="text-slate-500 font-medium">\(s_0=0\text{ m}, v=+10\text{ m/s}, t=5\text{ s}\)</span>
+                    </button>
+                    <button onclick="app.setScenario(2)" class="bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-950 p-3.5 rounded-2xl text-left text-xs font-bold transition shadow-sm">
+                        📌 <strong>Skenario 2:</strong> Gerak ke Kiri<br><span class="text-slate-500 font-medium">\(s_0=0\text{ m}, v=-10\text{ m/s}, t=5\text{ s}\)</span>
+                    </button>
+                    <button onclick="app.setScenario(3)" class="bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-950 p-3.5 rounded-2xl text-left text-xs font-bold transition shadow-sm">
+                        📌 <strong>Skenario 3:</strong> Posisi Awal \(+20\text{ m}\)<br><span class="text-slate-500 font-medium">\(s_0=+20\text{ m}, v=+10\text{ m/s}, t=5\text{ s}\)</span>
+                    </button>
+                    <button onclick="app.resetScenario()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 p-3.5 rounded-2xl text-center text-xs font-black transition flex items-center justify-center gap-2">
+                        🔄 Reset Pengaturan
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-5">
+                    <h3 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3">🎛️ Parameter Input</h3>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Posisi Awal (\(s_0\)):</span>
+                            <span id="s0-7-val" class="font-black text-purple-600 font-mono">0 m</span>
+                        </div>
+                        <input type="range" id="s0-7-slider" min="-100" max="100" value="0" step="5" oninput="app.updateT7()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Kecepatan (\(v\)):</span>
+                            <span id="v7-val" class="font-black text-purple-600 font-mono">5 m/s</span>
+                        </div>
+                        <input type="range" id="v7-slider" min="-20" max="20" value="5" step="1" oninput="app.updateT7()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1 font-semibold text-slate-700">
+                            <span>Waktu (\(t\)):</span>
+                            <span id="t7-val" class="font-black text-purple-600 font-mono">4.0 s</span>
+                        </div>
+                        <input type="range" id="t7-slider" min="0" max="10" value="4" step="0.1" oninput="app.updateT7()" class="w-full accent-purple-500 bg-slate-200">
+                    </div>
+                    <div class="bg-purple-50/80 p-5 rounded-2xl border border-purple-200 space-y-2">
+                        <h4 class="font-extrabold text-purple-900 text-xs uppercase tracking-wider">📐 Langkah Perhitungan</h4>
+                        <div id="t7-step-calc" class="text-xs text-slate-700 font-mono space-y-1"></div>
+                    </div>
+                    <button onclick="app.recordLKMData()" class="w-full bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-black py-3.5 px-4 rounded-2xl text-sm transition shadow-lg shadow-purple-200 flex items-center justify-center gap-2">
+                        📝 Catat Data ke Tabel LKM
+                    </button>
+                </div>
+
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bright-card p-6 rounded-3xl border border-purple-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h3 class="font-bold text-slate-900 text-base">🛣️ Visualisasi Real-Time</h3>
+                            <div class="flex items-center gap-1.5 text-xs">
+                                <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">Seret untuk geser •</span>
+                                <div class="flex items-center bg-purple-50 rounded-lg border border-purple-200 overflow-hidden">
+                                    <button onclick="app.zoomTrack('track-container-7', 1.3)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200">+</button>
+                                    <button onclick="app.zoomTrack('track-container-7', 0.77)" class="px-2.5 py-1 font-bold text-purple-800 hover:bg-purple-200 border-x border-purple-200">−</button>
+                                    <button onclick="app.resetTrackView('track-container-7')" class="px-2.5 py-1 text-[11px] font-bold text-purple-800 hover:bg-purple-200">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-full bg-gradient-to-b from-sky-100/70 to-emerald-50/50 rounded-2xl p-4 overflow-hidden shadow-inner flex items-center min-h-[220px] border border-sky-100 pan-grab" id="track-container-7"></div>
+                    </div>
+                    <div id="t7-graph-wrapper" class="bright-card p-6 rounded-3xl border border-purple-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-bold text-slate-900 text-base">📊 Grafik Hubungan s-t (GLB)</h3>
+                            <span class="text-[11px] text-purple-600 font-bold bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200">✨ Interactive Hover & Scrubbing</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-2xl p-2 border border-slate-800 overflow-hidden flex items-center justify-center min-h-[280px] cursor-crosshair" id="graph-container-7"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bright-card p-6 rounded-3xl border border-purple-100 space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">📋 Tabel Data Pengamatan (LKM)</h3>
+                    <button onclick="app.clearLKMData()" class="text-xs text-rose-600 hover:text-rose-700 font-bold border border-rose-200 bg-rose-50 px-3.5 py-1.5 rounded-xl transition">🗑️ Hapus Tabel</button>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-sm text-slate-700">
+                        <thead class="bg-purple-50 text-purple-900 text-xs uppercase font-extrabold border-b border-purple-100">
+                            <tr>
+                                <th class="p-3.5 text-center">No</th>
+                                <th class="p-3.5">Posisi Awal \(s_0\) (m)</th>
+                                <th class="p-3.5">Kecepatan \(v\) (m/s)</th>
+                                <th class="p-3.5">Waktu \(t\) (s)</th>
+                                <th class="p-3.5 font-black text-purple-700">Posisi Akhir \(s\) (m)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lkm-table-body" class="divide-y divide-purple-50 font-mono text-xs">
+                            <tr><td colspan="5" class="p-4 text-center text-slate-400 italic font-sans font-medium">Belum ada data pengamatan yang dicatat.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bright-card border-2 border-purple-200 p-6 rounded-3xl space-y-3 text-slate-800 text-sm shadow-xl">
+                <h4 class="font-black text-purple-700 text-base flex items-center gap-2">🏆 Rangkuman Konsep Kunci GLB</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed">
+                    <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-100">
+                        <strong class="text-purple-900 font-extrabold block mb-1">1. Jarak vs Perpindahan:</strong>
+                        Jarak (\(s\)) adalah panjang lintasan total; perpindahan (\(\Delta \vec{r}\)) adalah perubahan posisi lurus dari titik awal ke titik akhir.
+                    </div>
+                    <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-100">
+                        <strong class="text-purple-900 font-extrabold block mb-1">2. Kecepatan Negatif (\(-v\)):</strong>
+                        Menunjukkan arah gerak ke kiri (arah negatif), bukan perlambatan atau pengereman.
+                    </div>
+                    <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-100">
+                        <strong class="text-purple-900 font-extrabold block mb-1">3. Grafik \(v\text{–}t\) vs \(s\text{–}t\):</strong>
+                        Garis grafik \(v\text{–}t\) lurus mendatar dan luas daerahnya menyatakan perpindahan. Kemiringan grafik \(s\text{–}t\) menyatakan besar kecepatan.
+                    </div>
+                    <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-100">
+                        <strong class="text-purple-900 font-extrabold block mb-1">4. Benda Diam (\(v = 0\)):</strong>
+                        Benda tetap berada di posisi awalnya (\(s_0\)), tidak otomatis berpindah ke \(0\text{ m}\).
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * Kelas utama aplikasi pembelajaran interaktif Gerak Lurus Beraturan (GLB).
+         * Mengelola state misi, simulasi kinematika, kuis, papan kasus, dan asisten Mochi.
+         */
+        class GLBApp {
+            constructor() {
+                this.maxUnlocked = 1;
+                this.currentStage = 1;
+                this.xp = 0;
+
+                this.quizSteps = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+                this.quizWrongCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+
+                // State Simulasi Misi 1 + Preset Destinasi Selaras + Pan & Zoom
+                this.sim1Running = false;
+                this.sim1LastTimestamp = 0;
+                this.sim1Time = 0;
+                this.sim1TotalDist = 0;
+                this.sim1Car = { x: 0, y: 0, vx: 2.0, vy: 0.0, heading: 0, speed: 2.0 };
+                this.sim1Path = [{ x: 0, y: 0 }];
+                this.sim1PresetQueue = [];
+                this.sim1ActiveDest = null;
+                this.sim1Zoom = 1.0;
+                this.sim1PanX = 0;
+                this.sim1PanY = 0;
+                this.sim1Dragging = false;
+                this.sim1DragStart = { x: 0, y: 0 };
+
+                // State Pan & Zoom untuk Lintasan Horizontal (Misi 2, 3, 4, 6, 7)
+                this.trackCamera = {
+                    'track-container-1': { zoom: 1.0, panX: 0 },
+                    'track-container-2': { zoom: 1.0, panX: 0 },
+                    'track-container-3': { zoom: 1.0, panX: 0 },
+                    'track-container-4': { zoom: 1.0, panX: 0 },
+                    'track-container-7': { zoom: 1.0, panX: 0 }
+                };
+
+                this.t2_time = 0.0;
+                this.t2_running = false;
+                this.t2_interval = null;
+
+                this.lkmData = [];
+                this.selectedCards = { statement: null, graph: null, equation: null };
+                this.caseboardSolved = false;
+
+                this.speedTrapData = null;
+                this.speedTrapSolved = false;
+
+                // Dialog Kontekstual Mochi per Misi
+                this.mochiTipIndex = 0;
+                this.mochiBubbleVisible = true;
+                this.mochiTipsByStage = {
+                    1: [
+                        "Klik Preset 'Ke Kafe' (10m ke Timur) untuk melihat saat jarak (s) sama besar dengan perpindahan (Δr)!",
+                        "Coba 'Ke Taman' (8m Timur lalu 6m Utara): jalurnya berbelok siku, sehingga jarak 14m tapi perpindahan garis lurusnya 10m.",
+                        "Coba 'Ke Rumah' (10m Timur lalu 4m Barat): mobil berbalik arah menuju rumah di (6, 0) sehingga jarak ≠ perpindahan."
+                    ],
+                    2: [
+                        "Perhatikan tanda minus (−) pada kecepatan! Mobil yang bergerak ke kiri bukan sedang mengerem, melainkan melaju ke arah sumbu negatif.",
+                        "Aktifkan Mobil B untuk membandingkan dua mobil dengan kelajuan sama tetapi arah berlawanan (+10 m/s vs −10 m/s)."
+                    ],
+                    3: [
+                        "Coba atur v = 0 m/s lalu geser waktu (t). Benda diam tidak pindah ke Pos 0 m, melainkan tetap tenang di posisi awalnya (s₀)!",
+                        "Gunakan tombol + / − di pojok kanan lintasan untuk memperbesar rambu posisi awal s₀ dan melihat status mobil."
+                    ],
+                    4: [
+                        "Lihat pola rumusnya: posisi akhir (s) selalu merupakan gabungan posisi awal (s₀) ditambah perpindahan selama selang waktu (v × t).",
+                        "Geser lintasan jalan raya ke kiri atau kanan jika mobil melaju jauh melewati batas layar!"
+                    ],
+                    5: [
+                        "Pada grafik v–t, garisnya mendatar karena kecepatan GLB selalu konstan. Coba gerakkan kursor di atas area grafik!",
+                        "Perhatikan petak-petak mini di dalam arsiran grafik: luas persegi panjang (v × t) sama persis dengan besar perpindahan."
+                    ],
+                    6: [
+                        "Aktifkan kotak centang 'Segitiga Gradien'! Kemiringan garis grafik s–t menunjukkan seberapa cepat mobil melaju (v = Δs/Δt).",
+                        "Jika grafik s–t berbentuk garis lurus mendatar (datar), artinya posisi tidak berubah dan kecepatan mobil = 0 m/s."
+                    ],
+                    7: [
+                        "Selamat datang di Ruang Forensik Akhir! Cocokkan 3 kartu bukti (Kesaksian, Grafik, dan Persamaan) untuk meraih +50 XP.",
+                        "Coba juga tantangan Speed Trap: atur kecepatan (v) yang tepat agar mobil mendarat persis di koordinat target pada waktu t!"
+                    ]
+                };
+
+                this.quizData = {
+                    1: [
+                        {
+                            text: "Apakah nilai <strong>Jarak (s)</strong> suatu benda pernah bernilai negatif?",
+                            options: [
+                                { key: "A", text: "Ya, jika benda bergerak ke arah sumbu X negatif." },
+                                { key: "B", text: "Tidak, jarak adalah besaran skalar yang selalu bernilai ≥ 0.", correct: true },
+                                { key: "C", text: "Ya, jika benda bergerak mundur melebihi titik acuan awal." },
+                                { key: "D", text: "Tergantung pada kecepatan awal yang diberikan pada benda." },
+                                { key: "E", text: "Ya, jika kelajuan benda mengalami perlambatan konsisten." }
+                            ],
+                            hint: "Perhatikan kembali: jarak menghitung panjang seluruh lintasan yang dilalui tanpa memperhitungkan arah."
+                        },
+                        {
+                            text: "Sebuah mobil bergerak 50 m ke kanan lalu 50 m ke kiri hingga kembali ke titik semula. Berapa besar <strong>perpindahannya</strong>?",
+                            options: [
+                                { key: "A", text: "100 m" },
+                                { key: "B", text: "50 m" },
+                                { key: "C", text: "-50 m" },
+                                { key: "D", text: "0 m, karena posisi akhir sama persis dengan posisi awal.", correct: true },
+                                { key: "E", text: "-100 m" }
+                            ],
+                            hint: "Perpindahan diukur sebagai perubahan posisi dari titik awal langsung ke titik akhir."
+                        },
+                        {
+                            text: "Kapan besar perpindahan bernilai tepat sama dengan jarak yang ditempuh?",
+                            options: [
+                                { key: "A", text: "Saat benda bergerak melingkar satu putaran penuh" },
+                                { key: "B", text: "Saat benda bergerak lurus searah tanpa berbalik arah", correct: true },
+                                { key: "C", text: "Saat benda bergerak bolak-balik dengan kelajuan konstan" },
+                                { key: "D", text: "Saat benda berhenti tepat di titik asal geraknya" },
+                                { key: "E", text: "Saat kecepatan awal bernilai nol" }
+                            ],
+                            hint: "Bandingkan perjalanan ke Kafe (lurus searah) dengan ke Taman atau Rumah."
+                        }
+                    ],
+                    2: [
+                        {
+                            text: "Mobil A bergerak dengan <strong>v = -20 m/s</strong> dan mobil B dengan <strong>v = +10 m/s</strong>. Manakah pernyataan yang tepat?",
+                            options: [
+                                { key: "A", text: "Mobil A bergerak lebih lambat daripada mobil B." },
+                                { key: "B", text: "Mobil A sedang mengalami pengereman mendadak." },
+                                { key: "C", text: "Kelajuan mobil A lebih besar (20 m/s) dan bergerak ke arah kiri.", correct: true },
+                                { key: "D", text: "Kedua mobil memiliki besar kecepatan yang sama." },
+                                { key: "E", text: "Mobil A bergerak mundur dengan kecepatan yang semakin berkurang." }
+                            ],
+                            hint: "Tanda negatif pada kecepatan menunjukkan arah gerak (ke kiri), sedangkan besar nilainya menunjukkan kelajuan."
+                        },
+                        {
+                            text: "Mobil X memiliki v = +15 m/s dan mobil Y memiliki v = -15 m/s. Apa kesamaan kedua mobil tersebut?",
+                            options: [
+                                { key: "A", text: "Vektor kecepatan kedua mobil persis sama." },
+                                { key: "B", text: "Kedua mobil bergerak ke arah yang sama." },
+                                { key: "C", text: "Besar kelajuan kedua mobil sama (15 m/s), namun arah geraknya berlawanan.", correct: true },
+                                { key: "D", text: "Perpindahan kedua mobil dalam waktu 2 sekon akan bernilai sama." },
+                                { key: "E", text: "Kedua mobil pasti bertemu di titik nol." }
+                            ],
+                            hint: "Bandingkan nilai mutlak |v| pada kedua mobil."
+                        },
+                        {
+                            text: "Jika ingin menggerakkan mobil ke arah kiri dengan kelajuan 18 m/s, berapa nilai kecepatan <strong>v</strong> yang tepat diset?",
+                            options: [
+                                { key: "A", text: "v = +18 m/s" },
+                                { key: "B", text: "v = -9 m/s" },
+                                { key: "C", text: "v = 0 m/s" },
+                                { key: "D", text: "v = -18 m/s", correct: true },
+                                { key: "E", text: "v = +36 m/s" }
+                            ],
+                            hint: "Arah ke kiri pada sumbu koordinat horizontal dinyatakan dengan tanda minus (-)."
+                        }
+                    ],
+                    3: [
+                        {
+                            text: "Mobil berada di posisi awal <strong>s₀ = +50 m</strong> dengan <strong>v = 0 m/s</strong> selama <strong>t = 10 s</strong>. Di mana posisi akhir mobil tersebut?",
+                            options: [
+                                { key: "A", text: "Di titik 0 m" },
+                                { key: "B", text: "Di posisi +500 m" },
+                                { key: "C", text: "Tetap berada di posisi +50 m.", correct: true },
+                                { key: "D", text: "Di posisi -50 m" },
+                                { key: "E", text: "Di posisi +100 m" }
+                            ],
+                            hint: "Jika v = 0, benda dalam keadaan diam sehingga posisinya tidak berubah."
+                        },
+                        {
+                            text: "Apa makna fisis yang paling tepat dari <strong>posisi awal (s₀)</strong>?",
+                            options: [
+                                { key: "A", text: "Total jarak yang ditempuh benda selama pengamatan" },
+                                { key: "B", text: "Lokasi atau posisi keberadaan benda pada saat t = 0 sekon.", correct: true },
+                                { key: "C", text: "Kecepatan rata-rata saat benda mulai bergerak" },
+                                { key: "D", text: "Titik pusat koordinat acuan yang harus bernilai 0 m" },
+                                { key: "E", text: "Besar perubahan posisi tiap satuan waktu" }
+                            ],
+                            hint: "Perhatikan posisi keberadaan mobil sebelum simulasi dijalankan (t = 0)."
+                        },
+                        {
+                            text: "Jika posisi awal <strong>s₀ = -20 m</strong> dan <strong>v = 0 m/s</strong> selama <strong>t = 5 s</strong>, berapa posisi akhirnya (dalam meter)?",
+                            type: "numeric",
+                            correct: -20,
+                            hint: "Hitung s = s₀ + (v × t) = -20 + (0 × 5) = -20 m."
+                        }
+                    ],
+                    4: [
+                        {
+                            text: "Mobil berangkat dari <strong>s₀ = 2 m</strong> dengan kecepatan tetap <strong>v = 3 m/s</strong>. Berapa posisinya setelah <strong>t = 4 s</strong> (dalam meter)?",
+                            type: "numeric",
+                            correct: 14,
+                            hint: "Gunakan rumus s = s₀ + (v × t) = 2 + (3 × 4)."
+                        },
+                        {
+                            text: "Mengapa pada GLB suku pertambahan posisi dihitung dengan <strong>v × t</strong>?",
+                            options: [
+                                { key: "A", text: "Karena tiap sekon posisi berubah secara konstan sebesar v.", correct: true },
+                                { key: "B", text: "Karena kecepatan selalu bertambah seiring bertambahnya waktu" },
+                                { key: "C", text: "Karena waktu merupakan pembagi dari besar perpindahan" },
+                                { key: "D", text: "Karena posisi awal selalu dimulai dari acuan nol" },
+                                { key: "E", text: "Karena percepatan benda bernilai tetap dan tidak nol" }
+                            ],
+                            hint: "Amati perubahan posisi untuk tiap detik ketika kecepatan (v) konstan."
+                        },
+                        {
+                            text: "Mobil mulai dari <strong>s₀ = -30 m</strong> dengan <strong>v = +10 m/s</strong> selama <strong>t = 4 s</strong>. Berapa posisi akhirnya (dalam meter)?",
+                            type: "numeric",
+                            correct: 10,
+                            hint: "Hitung s = -30 + (10 × 4) = -30 + 40."
+                        }
+                    ],
+                    5: [
+                        {
+                            text: "Mengapa garis grafik kecepatan terhadap waktu (v–t) pada GLB berbentuk lurus mendatar (horizontal)?",
+                            options: [
+                                { key: "A", text: "Karena mobil sedang tidak bergerak sama sekali" },
+                                { key: "B", text: "Karena nilai kecepatan tetap (konstan) sepanjang selang waktu.", correct: true },
+                                { key: "C", text: "Karena perpindahan benda selalu bernilai nol" },
+                                { key: "D", text: "Karena kecepatan bertambah secara konstan terhadap waktu" },
+                                { key: "E", text: "Karena lintasan jalan yang dilalui berupa garis lurus" }
+                            ],
+                            hint: "Ciri khas GLB adalah kecepatan konstan/tetap sehingga nilai v pada grafik tidak naik dan tidak turun."
+                        },
+                        {
+                            text: "Apa arti fisis dari <strong>luas daerah terarsir di bawah kurva grafik v–t</strong>?",
+                            options: [
+                                { key: "A", text: "Menyatakan nilai percepatan benda" },
+                                { key: "B", text: "Menyatakan besar perpindahan/jarak tempuh (Δs = v × t).", correct: true },
+                                { key: "C", text: "Menyatakan posisi awal benda (s₀)" },
+                                { key: "D", text: "Menyatakan total waktu tempuh benda" },
+                                { key: "E", text: "Menyatakan kemiringan (gradien) gerak benda" }
+                            ],
+                            hint: "Sisi panjang = v dan lebar = t, maka Luas = v × t yang merupakan rumus perpindahan."
+                        },
+                        {
+                            text: "Jika mobil bergerak dengan v = +8 m/s selama t = 5 s, berapa luas daerah di bawah kurva v–t (dalam meter)?",
+                            type: "numeric",
+                            correct: 40,
+                            hint: "Hitung Luas = v × t = 8 × 5 = 40 m."
+                        }
+                    ],
+                    6: [
+                        {
+                            text: "Pada grafik posisi terhadap waktu (s–t), garis lurus miring ke atas menandakan bahwa...",
+                            options: [
+                                { key: "A", text: "Mobil melintasi jalan dengan kemiringan menanjak" },
+                                { key: "B", text: "Mobil bergerak dengan percepatan konstan" },
+                                { key: "C", text: "Posisi bertambah secara linear (kecepatan tetap bernilai positif).", correct: true },
+                                { key: "D", text: "Mobil mengalami kenaikan kelajuan tiap sekonnya" },
+                                { key: "E", text: "Mobil berbalik arah ke sumbu negatif" }
+                            ],
+                            hint: "Grafik s-t miring menunjukkan bahwa posisi terus bertambah secara teratur sesuai kecepatan positifnya."
+                        },
+                        {
+                            text: "Jika grafik s–t berupa garis mendatar (horizontal) sejajar sumbu waktu, berapa besar kecepatan mobil?",
+                            options: [
+                                { key: "A", text: "v = 0 m/s, karena posisi tidak berubah seiring waktu.", correct: true },
+                                { key: "B", text: "v bernilai konstan positif" },
+                                { key: "C", text: "v bernilai konstan negatif" },
+                                { key: "D", text: "v bertambah secara konstan" },
+                                { key: "E", text: "v bernilai tak terhingga" }
+                            ],
+                            hint: "Garis mendatar pada grafik s–t berarti nilai posisi s tidak mengalami perubahan."
+                        },
+                        {
+                            text: "Apa makna kemiringan (gradien) garis pada grafik posisi terhadap waktu (s–t) untuk GLB?",
+                            options: [
+                                { key: "A", text: "Menyatakan nilai percepatan (a = Δv / Δt)" },
+                                { key: "B", text: "Menyatakan besar kecepatan benda (v = Δs / Δt).", correct: true },
+                                { key: "C", text: "Menyatakan jarak awal (s₀)" },
+                                { key: "D", text: "Menyatakan luas daerah lintasan" },
+                                { key: "E", text: "Menyatakan selang waktu total" }
+                            ],
+                            hint: "Gradien grafik s-t = Δs / Δt, yang merupakan rumus dari kecepatan."
+                        }
+                    ]
+                };
+
+                this.synth = null;
+                this.toastTimeout = null;
+                this.initAudio();
+                this.initNav();
+                this.initCanvas1();
+                this.initTrackPanZoomEvents();
+            }
+
+            initAudio() {
+                try { this.synth = new Tone.Synth().toDestination(); } catch (e) {}
+            }
+
+            playSound(type) {
+                if (!this.synth) return;
+                try {
+                    Tone.start();
+                    if (type === 'success') {
+                        this.synth.triggerAttackRelease("C5", "8n", Tone.now());
+                        this.synth.triggerAttackRelease("G5", "8n", Tone.now() + 0.1);
+                    } else if (type === 'error') {
+                        this.synth.triggerAttackRelease("F3", "8n");
+                    } else if (type === 'click') {
+                        this.synth.triggerAttackRelease("E4", "16n");
+                    }
+                } catch (e) {}
+            }
+
+            showSubtleCelebration(title, desc, icon = "🏅") {
+                const toast = document.getElementById('subtle-celebration-toast');
+                if (!toast) return;
+
+                document.getElementById('toast-title').innerText = title;
+                document.getElementById('toast-desc').innerText = desc;
+                document.getElementById('toast-icon').innerText = icon;
+
+                toast.classList.remove('opacity-0', 'translate-y-[-16px]');
+                toast.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(this.toastTimeout);
+                this.toastTimeout = setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', 'translate-y-[-16px]');
+                }, 2600);
+            }
+
+            startAppFromWelcome() {
+                this.playSound('success');
+                const welcomeScreen = document.getElementById('screen-welcome');
+                if (welcomeScreen) welcomeScreen.classList.add('hidden');
+
+                const sidebar = document.getElementById('main-sidebar');
+                if (sidebar) sidebar.classList.remove('hidden');
+
+                const mochiWidget = document.getElementById('mochi-assistant-widget');
+                if (mochiWidget && document.getElementById('toggle-mochi')?.checked) {
+                    mochiWidget.classList.remove('hidden');
+                }
+
+                this.goToStage(1);
+            }
+
+            toggleMochiVisibility() {
+                const isChecked = document.getElementById('toggle-mochi')?.checked;
+                const mochiWidget = document.getElementById('mochi-assistant-widget');
+                if (mochiWidget) {
+                    mochiWidget.classList.toggle('hidden', !isChecked);
+                }
+            }
+
+            toggleMochiBubble(forceShow = null) {
+                this.playSound('click');
+                const bubble = document.getElementById('mochi-speech-bubble');
+                const showBtn = document.getElementById('mochi-show-bubble-btn');
+                if (!bubble) return;
+
+                if (typeof forceShow === 'boolean') {
+                    this.mochiBubbleVisible = forceShow;
+                } else {
+                    this.mochiBubbleVisible = !this.mochiBubbleVisible;
+                }
+
+                bubble.classList.toggle('hidden', !this.mochiBubbleVisible);
+                if (showBtn) {
+                    showBtn.classList.toggle('hidden', this.mochiBubbleVisible);
+                }
+            }
+
+            handleMochiAvatarClick() {
+                this.playSound('click');
+                if (!this.mochiBubbleVisible) {
+                    this.toggleMochiBubble(true);
+                } else {
+                    this.cycleMochiTip();
+                }
+            }
+
+            updateMochiDialog(resetIndex = true) {
+                if (resetIndex) this.mochiTipIndex = 0;
+                const tips = this.mochiTipsByStage[this.currentStage] || this.mochiTipsByStage[1];
+                const tagEl = document.getElementById('mochi-mission-tag');
+                const textEl = document.getElementById('mochi-speech-text');
+                if (tagEl) tagEl.innerText = `Petunjuk Misi ${this.currentStage}`;
+                if (textEl) textEl.innerText = tips[this.mochiTipIndex % tips.length];
+            }
+
+            cycleMochiTip() {
+                this.playSound('click');
+                this.mochiTipIndex++;
+                this.updateMochiDialog(false);
+            }
+
+            addXP(amount) {
+                const prevRank = document.getElementById('rank-badge').innerText;
+                this.xp = Math.min(this.xp + amount, 1000);
+                document.getElementById('xp-text').innerText = `${this.xp} / 1000 XP`;
+                document.getElementById('xp-bar').style.width = `${(this.xp / 1000) * 100}%`;
+
+                const rankBadge = document.getElementById('rank-badge');
+                let newRank = "🔰 Detektif Pemula";
+                if (this.xp >= 900) newRank = "🏆 Master GLB";
+                else if (this.xp >= 600) newRank = "⭐ Analis Gerak";
+                else if (this.xp >= 300) newRank = "🔍 Penyelidik";
+                rankBadge.innerText = newRank;
+
+                const xpCard = document.getElementById('xp-card-container');
+                if (xpCard) {
+                    xpCard.classList.add('ring-2', 'ring-amber-300');
+                    setTimeout(() => xpCard.classList.remove('ring-2', 'ring-amber-300'), 700);
+                }
+
+                if (prevRank !== newRank) {
+                    this.showSubtleCelebration("Pangkat Meningkat!", `Selamat! Kamu naik pangkat menjadi ${newRank}.`, "🎖️");
+                }
+            }
+
+            initNav() {
+                const stages = [
+                    { id: 1, title: "Misi 1: Jarak & Perpindahan" },
+                    { id: 2, title: "Misi 2: Kecepatan & Arah (+v / -v)" },
+                    { id: 3, title: "Misi 3: Posisi Awal (s₀) & Diam" },
+                    { id: 4, title: "Misi 4: Rumus s = s₀ + v·t" },
+                    { id: 5, title: "Misi 5: Analisis Grafik v–t & Luas" },
+                    { id: 6, title: "Misi 6: Analisis Grafik s–t" },
+                    { id: 7, title: "Misi 7: Praktikum Virtual & LKM" }
+                ];
+
+                const container = document.getElementById('nav-container');
+                container.innerHTML = '';
+
+                stages.forEach(stg => {
+                    const isUnlocked = stg.id <= this.maxUnlocked;
+                    const isActive = stg.id === this.currentStage;
+
+                    const btn = document.createElement('button');
+                    btn.className = `w-full text-left px-4 py-3 rounded-2xl text-xs md:text-sm font-bold transition flex items-center justify-between ${
+                        isActive
+                            ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-md shadow-purple-200 scale-[1.02]'
+                            : isUnlocked
+                                ? 'bg-purple-50/70 hover:bg-purple-100 text-purple-950 border border-purple-100 shadow-sm'
+                                : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200 opacity-60'
+                    }`;
+
+                    btn.disabled = !isUnlocked;
+                    btn.onclick = () => {
+                        this.playSound('click');
+                        this.goToStage(stg.id);
+                    };
+
+                    btn.innerHTML = `
+                        <span>${stg.title}</span>
+                        <span>${isActive ? '👉' : (isUnlocked ? '🔓' : '🔒')}</span>
+                    `;
+                    container.appendChild(btn);
+                });
+
+                document.getElementById('progress-text').innerText = `Tahap ${this.maxUnlocked} / 7`;
+                document.getElementById('progress-bar').style.width = `${(this.maxUnlocked / 7) * 100}%`;
+
+                const sidebarT7 = document.getElementById('sidebar-tahap7-controls');
+                if (sidebarT7) sidebarT7.classList.toggle('hidden', this.currentStage !== 7);
+            }
+
+            goToStage(id) {
+                if (id <= this.maxUnlocked) {
+                    this.currentStage = id;
+                    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                    document.getElementById(`tahap-${id}`).classList.remove('hidden');
+                    this.initNav();
+                    this.updateMochiDialog(true);
+                    this.renderCurrentStage();
+                }
+            }
+
+            renderCurrentStage() {
+                if (this.currentStage === 1) { this.resizeCanvas1(); this.renderQuizStep(1); }
+                if (this.currentStage === 2) { this.updateT2(); this.renderQuizStep(2); }
+                if (this.currentStage === 3) { this.updateT3(); this.renderQuizStep(3); }
+                if (this.currentStage === 4) { this.updateT4(); this.renderQuizStep(4); }
+                if (this.currentStage === 5) { this.updateT5(); this.renderQuizStep(5); }
+                if (this.currentStage === 6) { this.updateT6(); this.renderQuizStep(6); }
+                if (this.currentStage === 7) { this.updateT7(); }
+
+                if (window.MathJax && MathJax.typesetPromise) {
+                    MathJax.typesetPromise();
+                }
+            }
+
+            // --- PAN & ZOOM UNTUK TRACK HORIZONTAL ---
+            initTrackPanZoomEvents() {
+                const containerIds = ['track-container-1', 'track-container-2', 'track-container-3', 'track-container-4', 'track-container-7'];
+                containerIds.forEach(cid => {
+                    const el = document.getElementById(cid);
+                    if (!el) return;
+
+                    let isDragging = false;
+                    let startX = 0;
+                    let initialPanX = 0;
+
+                    el.addEventListener('mousedown', (e) => {
+                        isDragging = true;
+                        startX = e.clientX;
+                        initialPanX = this.trackCamera[cid].panX;
+                        el.classList.add('pan-grabbing');
+                    });
+
+                    window.addEventListener('mousemove', (e) => {
+                        if (!isDragging) return;
+                        this.trackCamera[cid].panX = initialPanX + (e.clientX - startX);
+                        this.refreshTrackByContainerId(cid);
+                    });
+
+                    window.addEventListener('mouseup', () => {
+                        if (isDragging) {
+                            isDragging = false;
+                            el.classList.remove('pan-grabbing');
+                        }
+                    });
+
+                    el.addEventListener('wheel', (e) => {
+                        e.preventDefault();
+                        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+                        this.zoomTrack(cid, factor);
+                    }, { passive: false });
+                });
+            }
+
+            zoomTrack(containerId, factor) {
+                const cam = this.trackCamera[containerId];
+                if (!cam) return;
+                cam.zoom = Math.min(Math.max(cam.zoom * factor, 0.5), 4.0);
+                this.refreshTrackByContainerId(containerId);
+            }
+
+            resetTrackView(containerId) {
+                this.playSound('click');
+                this.trackCamera[containerId] = { zoom: 1.0, panX: 0 };
+                this.refreshTrackByContainerId(containerId);
+            }
+
+            refreshTrackByContainerId(cid) {
+                if (cid === 'track-container-1') this.updateT2();
+                if (cid === 'track-container-2') this.updateT4();
+                if (cid === 'track-container-3') this.updateT3();
+                if (cid === 'track-container-4') this.updateT6();
+                if (cid === 'track-container-7') this.updateT7();
+            }
+
+            // --- TAHAP 1: PRESET DESTINASI SELARAS (KAFE, TAMAN, RUMAH) + PAN & ZOOM ---
+            initCanvas1() {
+                const canvas = document.getElementById('simCanvas1');
+                if (!canvas) return;
+                this.resizeCanvas1();
+                window.addEventListener('resize', () => {
+                    if (this.currentStage === 1) this.resizeCanvas1();
+                });
+
+                canvas.addEventListener('mousedown', (e) => {
+                    this.sim1Dragging = true;
+                    this.sim1DragStart = { x: e.clientX - this.sim1PanX, y: e.clientY - this.sim1PanY };
+                    canvas.classList.add('pan-grabbing');
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!this.sim1Dragging) return;
+                    this.sim1PanX = e.clientX - this.sim1DragStart.x;
+                    this.sim1PanY = e.clientY - this.sim1DragStart.y;
+                    this.drawSim1();
+                });
+
+                window.addEventListener('mouseup', () => {
+                    if (this.sim1Dragging) {
+                        this.sim1Dragging = false;
+                        canvas.classList.remove('pan-grabbing');
+                    }
+                });
+
+                canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+                    this.zoomSim1(factor);
+                }, { passive: false });
+            }
+
+            zoomSim1(factor) {
+                this.sim1Zoom = Math.min(Math.max(this.sim1Zoom * factor, 0.5), 3.2);
+                const lbl = document.getElementById('zoomLabelT1');
+                if (lbl) lbl.innerText = `${Math.round(this.sim1Zoom * 100)}%`;
+                this.drawSim1();
+            }
+
+            resetCameraSim1() {
+                this.playSound('click');
+                this.sim1Zoom = 1.0;
+                this.sim1PanX = 0;
+                this.sim1PanY = 0;
+                const lbl = document.getElementById('zoomLabelT1');
+                if (lbl) lbl.innerText = `100%`;
+                this.drawSim1();
+            }
+
+            resizeCanvas1() {
+                const canvas = document.getElementById('simCanvas1');
+                if (!canvas) return;
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    canvas.width = rect.width;
+                    canvas.height = rect.height;
+                }
+                this.drawSim1();
+            }
+
+            steerT1(dir) {
+                let angle = 0, label = "";
+                switch (dir) {
+                    case 'right': angle = 0; label = "Timur (0°)"; break;
+                    case 'up': angle = 90; label = "Utara (90°)"; break;
+                    case 'left': angle = 180; label = "Barat (180°)"; break;
+                    case 'down': angle = 270; label = "Selatan (270°)"; break;
+                }
+                this.sim1Car.heading = angle;
+                const rad = (angle * Math.PI) / 180;
+                this.sim1Car.vx = this.sim1Car.speed * Math.cos(rad);
+                this.sim1Car.vy = this.sim1Car.speed * Math.sin(rad);
+                document.getElementById('txtHeading1').innerText = label;
+                this.drawSim1();
+            }
+
+            onSpeedChangeT1(val) {
+                this.sim1Car.speed = parseFloat(val);
+                document.getElementById('speedVal1').innerText = this.sim1Car.speed.toFixed(1);
+                const rad = (this.sim1Car.heading * Math.PI) / 180;
+                this.sim1Car.vx = this.sim1Car.speed * Math.cos(rad);
+                this.sim1Car.vy = this.sim1Car.speed * Math.sin(rad);
+            }
+
+            /**
+             * Memuat preset lintasan menuju tempat yang selaras dengan koordinat jalur gerak:
+             * - 'cafe': lurus ke Timur 10 m -> koordinat (10, 0)
+             * - 'park': siku 8 m ke Timur lalu 6 m ke Utara -> koordinat (8, 6)
+             * - 'home': bolak-balik 10 m ke Timur lalu 4 m ke Barat -> koordinat (6, 0)
+             */
+            loadPreset(type) {
+                this.resetSimT1();
+                const destLabel = document.getElementById('txtDest1');
+                if (type === 'cafe') {
+                    this.sim1ActiveDest = { id: 'cafe', label: 'Kafe', x: 10, y: 0 };
+                    this.sim1PresetQueue = [{ dir: 'right', dist: 10, targetDist: -1 }];
+                    if (destLabel) destLabel.innerText = 'Tujuan: ☕ Kafe (10, 0)';
+                } else if (type === 'park') {
+                    this.sim1ActiveDest = { id: 'park', label: 'Taman', x: 8, y: 6 };
+                    this.sim1PresetQueue = [
+                        { dir: 'right', dist: 8, targetDist: -1 },
+                        { dir: 'up', dist: 6, targetDist: -1 }
+                    ];
+                    if (destLabel) destLabel.innerText = 'Tujuan: 🌳 Taman (8, 6)';
+                } else if (type === 'home') {
+                    this.sim1ActiveDest = { id: 'home', label: 'Rumah', x: 6, y: 0 };
+                    this.sim1PresetQueue = [
+                        { dir: 'right', dist: 10, targetDist: -1 },
+                        { dir: 'left', dist: 4, targetDist: -1 }
+                    ];
+                    if (destLabel) destLabel.innerText = 'Tujuan: 🏠 Rumah (6, 0)';
+                }
+                this.togglePlayT1(true);
+            }
+
+            togglePlayT1(forceState) {
+                this.playSound('click');
+                this.sim1Running = typeof forceState === 'boolean' ? forceState : !this.sim1Running;
+                document.getElementById('playText1').innerText = this.sim1Running ? 'Pause' : 'Mulai';
+                this.drawSim1();
+                if (this.sim1Running) {
+                    this.sim1LastTimestamp = performance.now();
+                    requestAnimationFrame((ts) => this.loopSim1(ts));
+                }
+            }
+
+            resetSimT1() {
+                this.playSound('click');
+                this.sim1Running = false;
+                document.getElementById('playText1').innerText = 'Mulai';
+                this.sim1Time = 0;
+                this.sim1TotalDist = 0;
+                this.sim1ActiveDest = null;
+                this.sim1Car = { x: 0, y: 0, vx: 2.0, vy: 0.0, heading: 0, speed: parseFloat(document.getElementById('speedRange1').value) };
+                this.sim1Path = [{ x: 0, y: 0 }];
+                this.sim1PresetQueue = [];
+                const destLabel = document.getElementById('txtDest1');
+                if (destLabel) destLabel.innerText = 'Tujuan: Bebas';
+                this.steerT1('right');
+                this.updateMetricsT1();
+                this.drawSim1();
+            }
+
+            loopSim1(timestamp) {
+                if (!this.sim1Running) return;
+                const dt = Math.min((timestamp - this.sim1LastTimestamp) / 1000, 0.1);
+                this.sim1LastTimestamp = timestamp;
+                this.updateSim1(dt);
+                this.drawSim1();
+                if (this.sim1Running) requestAnimationFrame((ts) => this.loopSim1(ts));
+            }
+
+            updateSim1(dt) {
+                if (this.sim1PresetQueue.length > 0) {
+                    const currentStep = this.sim1PresetQueue[0];
+                    if (currentStep.targetDist <= 0) {
+                        this.steerT1(currentStep.dir);
+                        currentStep.remaining = currentStep.dist;
+                        currentStep.targetDist = currentStep.dist;
+                    }
+                    let stepMove = Math.min(this.sim1Car.speed * dt, currentStep.remaining);
+                    const rad = (this.sim1Car.heading * Math.PI) / 180;
+                    this.sim1Car.x += stepMove * Math.cos(rad);
+                    this.sim1Car.y += stepMove * Math.sin(rad);
+                    this.sim1TotalDist += stepMove;
+                    this.sim1Time += dt;
+                    currentStep.remaining -= stepMove;
+                    this.sim1Path.push({ x: this.sim1Car.x, y: this.sim1Car.y });
+
+                    if (currentStep.remaining <= 0.001) {
+                        this.sim1PresetQueue.shift();
+                        if (this.sim1PresetQueue.length === 0) {
+                            this.togglePlayT1(false);
+                            if (this.sim1ActiveDest) {
+                                this.showSubtleCelebration(
+                                    `Tiba di ${this.sim1ActiveDest.label}!`,
+                                    `Jarak: ${this.sim1TotalDist.toFixed(1)} m | Perpindahan: ${Math.hypot(this.sim1Car.x, this.sim1Car.y).toFixed(1)} m`,
+                                    "📍"
+                                );
+                            }
+                        }
+                    }
+                } else {
+                    const dx = this.sim1Car.vx * dt;
+                    const dy = this.sim1Car.vy * dt;
+                    this.sim1Car.x += dx;
+                    this.sim1Car.y += dy;
+                    this.sim1TotalDist += Math.hypot(dx, dy);
+                    this.sim1Time += dt;
+                    this.sim1Path.push({ x: this.sim1Car.x, y: this.sim1Car.y });
+                }
+                this.updateMetricsT1();
+            }
+
+            updateMetricsT1() {
+                const disp = Math.hypot(this.sim1Car.x, this.sim1Car.y);
+                const dispAngleDeg = (Math.atan2(this.sim1Car.y, this.sim1Car.x) * 180 / Math.PI + 360) % 360;
+
+                document.getElementById('metricDistance1').innerText = this.sim1TotalDist.toFixed(2);
+                document.getElementById('metricDisplacement1').innerText = disp.toFixed(2);
+                document.getElementById('metricDisplacementDir1').innerText = disp > 0.01 ? `Arah: ${dispAngleDeg.toFixed(0)}° dari Awal` : `Arah: -`;
+                document.getElementById('timeCounter1').innerText = `t = ${this.sim1Time.toFixed(1)} s`;
+                document.getElementById('calcDistanceForm1').innerText = `${this.sim1TotalDist.toFixed(2)} m`;
+                document.getElementById('calcDisplacementForm1').innerText = `√(${this.sim1Car.x.toFixed(1)}² + ${this.sim1Car.y.toFixed(1)}²) = ${disp.toFixed(2)} m`;
+
+                const conceptBox = document.getElementById('dynamicConceptText1');
+                if (this.sim1TotalDist === 0) {
+                    conceptBox.innerHTML = `<strong>Jarak (s)</strong> adalah panjang seluruh lintasan yang ditempuh (skalar, selalu bertambah). <strong>Perpindahan (Δr)</strong> adalah garis lurus posisi awal ke akhir (vektor).`;
+                } else if (Math.abs(this.sim1TotalDist - disp) < 0.05) {
+                    conceptBox.innerHTML = `<strong>Lintasan Lurus Searah:</strong> Jarak (s = ${this.sim1TotalDist.toFixed(1)} m) sama besar dengan Perpindahan (Δr = ${disp.toFixed(1)} m) karena bergerak lurus ke satu arah.`;
+                } else {
+                    conceptBox.innerHTML = `<strong>Lintasan Berbelok / Bolak-Balik:</strong> Jarak (s = ${this.sim1TotalDist.toFixed(1)} m) menjumlahkan seluruh jalur, sedangkan Perpindahan (Δr = ${disp.toFixed(1)} m) menghubungkan garis lurus dari titik awal ke posisi akhir.`;
+                }
+            }
+
+            /**
+             * Menggambar peta Misi 1 dengan bangunan/tempat selaras koordinat tujuan:
+             * - Rumah di (6, 0) (di sisi atas koridor jalan)
+             * - Kafe di (10, 0) (di sisi atas koridor jalan)
+             * - Taman di (8, 6) (di area utara jalur siku)
+             */
+            drawSim1() {
+                const canvas = document.getElementById('simCanvas1');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const ppm = 25 * this.sim1Zoom;
+                const originX = (canvas.width / 4) + this.sim1PanX;
+                const originY = (canvas.height * 0.72) + this.sim1PanY;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Grid Latar Halus
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1;
+                const startGridX = ((originX % ppm) + ppm) % ppm;
+                const startGridY = ((originY % ppm) + ppm) % ppm;
+                for (let x = startGridX; x < canvas.width; x += ppm) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                }
+                for (let y = startGridY; y < canvas.height; y += ppm) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                }
+
+                // Sumbu Koordinat Utama
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(canvas.width, originY); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, canvas.height); ctx.stroke();
+
+                // Jalur Trotoar / Jalan Referensi yang Selaras dengan Preset
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = 14 * Math.min(1.2, Math.max(0.7, this.sim1Zoom));
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                // Koridor horizontal 0m -> 10m
+                ctx.beginPath();
+                ctx.moveTo(originX, originY);
+                ctx.lineTo(originX + 10 * ppm, originY);
+                ctx.stroke();
+                // Koridor utara dari (8, 0) -> (8, 6) menuju Taman
+                ctx.beginPath();
+                ctx.moveTo(originX + 8 * ppm, originY);
+                ctx.lineTo(originX + 8 * ppm, originY - 6 * ppm);
+                ctx.stroke();
+                ctx.restore();
+
+                // Fungsi penggambaran tempat/bangunan yang selaras posisinya
+                const drawPlace = (place) => {
+                    const px = originX + place.x * ppm;
+                    const py = originY - place.y * ppm;
+                    const active = this.sim1ActiveDest && this.sim1ActiveDest.id === place.id;
+
+                    ctx.save();
+                    ctx.translate(px, py);
+                    if (!active && this.sim1ActiveDest) ctx.globalAlpha = 0.72;
+
+                    if (place.id === 'home') {
+                        // Rumah selaras di tepi utara koordinat (6, 0)
+                        ctx.fillStyle = '#E0F2FE';
+                        ctx.strokeStyle = '#0284C7';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        if (ctx.roundRect) ctx.roundRect(-18, -38, 36, 20, 4);
+                        else ctx.rect(-18, -38, 36, 20);
+                        ctx.fill(); ctx.stroke();
+
+                        ctx.fillStyle = '#F43F5E';
+                        ctx.beginPath();
+                        ctx.moveTo(-22, -38);
+                        ctx.lineTo(0, -50);
+                        ctx.lineTo(22, -38);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(-10, -33, 6, 6);
+                        ctx.fillRect(4, -33, 6, 6);
+
+                        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+                        ctx.fillStyle = '#0369A1';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('🏠 Rumah (6,0)', 0, -55);
+                    } else if (place.id === 'cafe') {
+                        // Kafe selaras di tepi utara koordinat (10, 0)
+                        ctx.fillStyle = '#FEF3C7';
+                        ctx.strokeStyle = '#D97706';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        if (ctx.roundRect) ctx.roundRect(-22, -40, 44, 22, 5);
+                        else ctx.rect(-22, -40, 44, 22);
+                        ctx.fill(); ctx.stroke();
+
+                        ctx.fillStyle = '#F59E0B';
+                        ctx.fillRect(-24, -44, 48, 6);
+
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(-14, -35, 10, 7);
+                        ctx.fillRect(2, -35, 10, 7);
+
+                        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+                        ctx.fillStyle = '#92400E';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('☕ Kafe (10,0)', 0, -50);
+                    } else if (place.id === 'park') {
+                        // Taman selaras di koordinat (8, 6)
+                        ctx.fillStyle = '#DCFCE7';
+                        ctx.strokeStyle = '#4ADE80';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        if (ctx.roundRect) ctx.roundRect(-34, -22, 68, 44, 10);
+                        else ctx.rect(-34, -22, 68, 44);
+                        ctx.fill(); ctx.stroke();
+
+                        ctx.fillStyle = '#22C55E';
+                        ctx.beginPath(); ctx.arc(-15, -2, 7, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(13, 4, 8, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#86EFAC';
+                        ctx.beginPath(); ctx.arc(2, -8, 6, 0, Math.PI * 2); ctx.fill();
+
+                        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+                        ctx.fillStyle = '#15803D';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('🌳 Taman (8,6)', 0, -28);
+                    }
+                    ctx.restore();
+                };
+
+                drawPlace({ id: 'home', x: 6, y: 0 });
+                drawPlace({ id: 'cafe', x: 10, y: 0 });
+                drawPlace({ id: 'park', x: 8, y: 6 });
+
+                const carPxX = originX + this.sim1Car.x * ppm;
+                const carPxY = originY - this.sim1Car.y * ppm;
+
+                // Jalur Jarak (Garis Putus-Putus Oranye + Jejak Remah Kue Berkala)
+                if (this.sim1Path.length > 1) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 4]);
+                    ctx.moveTo(originX + this.sim1Path[0].x * ppm, originY - this.sim1Path[0].y * ppm);
+                    for (let i = 1; i < this.sim1Path.length; i++) {
+                        ctx.lineTo(originX + this.sim1Path[i].x * ppm, originY - this.sim1Path[i].y * ppm);
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    let accDist = 0;
+                    let nextCrumb = 1.2;
+                    ctx.font = `${Math.max(10, Math.min(14, 11 * this.sim1Zoom))}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    for (let i = 1; i < this.sim1Path.length; i++) {
+                        const seg = Math.hypot(this.sim1Path[i].x - this.sim1Path[i - 1].x, this.sim1Path[i].y - this.sim1Path[i - 1].y);
+                        accDist += seg;
+                        if (accDist >= nextCrumb) {
+                            const cx = originX + this.sim1Path[i].x * ppm;
+                            const cy = originY - this.sim1Path[i].y * ppm;
+                            ctx.fillText('🍪', cx, cy);
+                            nextCrumb += 1.4;
+                        }
+                    }
+                }
+
+                // Panah Vektor Perpindahan (Hijau)
+                const dispMag = Math.hypot(this.sim1Car.x, this.sim1Car.y);
+                if (dispMag > 0.1) {
+                    const headlen = 11;
+                    const angle = Math.atan2(carPxY - originY, carPxX - originX);
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#10B981';
+                    ctx.fillStyle = '#10B981';
+                    ctx.lineWidth = 3.5;
+                    ctx.moveTo(originX, originY);
+                    ctx.lineTo(carPxX, carPxY);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(carPxX, carPxY);
+                    ctx.lineTo(carPxX - headlen * Math.cos(angle - Math.PI / 6), carPxY - headlen * Math.sin(angle - Math.PI / 6));
+                    ctx.lineTo(carPxX - headlen * Math.cos(angle + Math.PI / 6), carPxY - headlen * Math.sin(angle + Math.PI / 6));
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Titik Awal Pos 0m
+                ctx.beginPath();
+                ctx.arc(originX, originY, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#A855F7';
+                ctx.fill();
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+                ctx.fillStyle = '#475569';
+                ctx.textAlign = 'center';
+                ctx.fillText('Pos Awal (0,0)', originX, originY + 18);
+
+                // Gambar Mobil Tampak Atas dengan Ekspresi Halus
+                ctx.save();
+                ctx.translate(carPxX, carPxY);
+                const carScale = Math.max(0.85, Math.min(1.45, this.sim1Zoom));
+                ctx.scale(carScale, carScale);
+
+                if (!this.sim1Running) {
+                    ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
+                    ctx.fillStyle = '#6366F1';
+                    ctx.fillText('zZz', 14, -18);
+                }
+
+                ctx.rotate((-this.sim1Car.heading * Math.PI) / 180);
+
+                if (this.sim1Running) {
+                    ctx.strokeStyle = '#38BDF8';
+                    ctx.lineWidth = 1.8;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath(); ctx.moveTo(-26, -6); ctx.lineTo(-34, -6); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(-38, 0); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(-26, 6); ctx.lineTo(-34, 6); ctx.stroke();
+                }
+
+                ctx.fillStyle = '#1E293B';
+                ctx.fillRect(-15, -13, 8, 3);
+                ctx.fillRect(8, -13, 8, 3);
+                ctx.fillRect(-15, 10, 8, 3);
+                ctx.fillRect(8, 10, 8, 3);
+
+                ctx.fillStyle = '#A855F7';
+                ctx.strokeStyle = '#6B21A8';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(-20, -11, 40, 22, 7);
+                else ctx.rect(-20, -11, 40, 22);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#E0F2FE';
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(-2, -8, 15, 16, 4);
+                else ctx.rect(-2, -8, 15, 16);
+                ctx.fill();
+
+                if (this.sim1Running) {
+                    ctx.fillStyle = '#0F172A';
+                    ctx.beginPath(); ctx.arc(8, -4, 2.2, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(8, 4, 2.2, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath(); ctx.arc(8.8, -4.6, 0.8, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(8.8, 3.4, 0.8, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#F3E8FF';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath(); ctx.arc(15, 0, 2.5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+                } else {
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.moveTo(6, -6); ctx.lineTo(6, -2); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(6, 6); ctx.stroke();
+                }
+
+                ctx.fillStyle = '#FEF08A';
+                ctx.fillRect(18, -8, 2.5, 4);
+                ctx.fillRect(18, 4, 2.5, 4);
+                ctx.restore();
+            }
+
+            // --- KUIS ---
+            renderQuizStep(stageNum) {
+                const stepIdx = this.quizSteps[stageNum];
+                const questions = this.quizData[stageNum];
+                const container = document.getElementById(`quiz${stageNum}-question-container`);
+                const badge = document.getElementById(`quiz${stageNum}-progress-badge`);
+                const feedback = document.getElementById(`quiz${stageNum}-feedback`);
+                const btn = document.getElementById(`quiz${stageNum}-btn`);
+
+                if (!container) return;
+                feedback.innerText = '';
+
+                if (stepIdx >= questions.length) {
+                    badge.innerText = "✅ Selesai";
+                    container.innerHTML = `<div class="p-4 bg-emerald-50 border-2 border-emerald-300 text-emerald-800 rounded-2xl font-bold text-center shadow-sm flex flex-col items-center gap-1.5">
+                        <span class="inline-block bg-emerald-600 text-white text-[11px] font-black px-3 py-0.5 rounded-full tracking-wider uppercase stamp-solved">TERPECAHKAN!</span>
+                        <span>Seluruh soal pada Misi ${stageNum} telah selesai. Misi berikutnya telah terbuka!</span>
+                    </div>`;
+                    if (btn) btn.style.display = 'none';
+                    return;
+                }
+
+                if (btn) btn.style.display = 'inline-block';
+                badge.innerText = `Soal ${stepIdx + 1} dari ${questions.length}`;
+                const q = questions[stepIdx];
+
+                if (q.type === 'numeric') {
+                    container.innerHTML = `
+                        <p class="text-sm font-medium text-slate-800 leading-relaxed">${q.text}</p>
+                        <input type="number" id="quiz${stageNum}-input" placeholder="Masukkan angka..." class="p-3.5 rounded-2xl border border-purple-200 bg-purple-50/50 text-slate-900 font-extrabold w-full sm:w-64 focus:ring-2 focus:ring-purple-400 outline-none font-mono">
+                    `;
+                } else {
+                    const optsHTML = q.options.map(opt => `
+                        <label class="flex items-center gap-3 bg-purple-50/40 p-4 rounded-2xl border border-purple-100 hover:border-purple-300 cursor-pointer transition shadow-sm font-medium text-slate-800">
+                            <input type="radio" name="quiz${stageNum}-opt" value="${opt.key}" class="w-4 h-4 text-purple-600 accent-purple-500">
+                            <span><strong>${opt.key}.</strong> ${opt.text}</span>
+                        </label>
+                    `).join('');
+                    container.innerHTML = `
+                        <p class="text-sm font-medium text-slate-800 leading-relaxed">${q.text}</p>
+                        <div class="space-y-3 text-sm">${optsHTML}</div>
+                    `;
+                }
+            }
+
+            handleQuizAnswer(stageNum, nextStageNum) {
+                const stepIdx = this.quizSteps[stageNum];
+                const questions = this.quizData[stageNum];
+                const q = questions[stepIdx];
+                const feedback = document.getElementById(`quiz${stageNum}-feedback`);
+
+                let isCorrect = false;
+                if (q.type === 'numeric') {
+                    const inputVal = parseFloat(document.getElementById(`quiz${stageNum}-input`).value);
+                    if (isNaN(inputVal)) {
+                        feedback.className = "text-sm font-semibold text-amber-600";
+                        feedback.innerText = "⚠️ Masukkan nilai angka terlebih dahulu.";
+                        return;
+                    }
+                    isCorrect = Math.abs(inputVal - q.correct) < 0.1;
+                } else {
+                    const selected = document.querySelector(`input[name="quiz${stageNum}-opt"]:checked`);
+                    if (!selected) {
+                        feedback.className = "text-sm font-semibold text-amber-600";
+                        feedback.innerText = "⚠️ Pilih salah satu opsi jawaban.";
+                        return;
+                    }
+                    const correctOpt = q.options.find(o => o.correct);
+                    isCorrect = selected.value === correctOpt.key;
+                }
+
+                if (isCorrect) {
+                    this.playSound('success');
+                    this.addXP(50);
+                    this.quizWrongCounts[stageNum] = 0;
+                    this.quizSteps[stageNum]++;
+
+                    if (this.quizSteps[stageNum] >= questions.length) {
+                        feedback.className = "text-sm font-bold text-emerald-600 flex items-center gap-2";
+                        feedback.innerHTML = `<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase stamp-solved">TERPECAHKAN!</span> Misi ${stageNum} selesai (+50 XP)!`;
+                        this.showSubtleCelebration(`Misi ${stageNum} Terpecahkan!`, "Tahap investigasi berikutnya telah dibuka (+50 XP).", "✅");
+                        this.unlockNextStage(nextStageNum);
+                    } else {
+                        feedback.className = "text-sm font-bold text-emerald-600";
+                        feedback.innerText = "✓ Tepat sekali! (+50 XP) Lanjut ke soal berikutnya...";
+                        setTimeout(() => this.renderQuizStep(stageNum), 850);
+                    }
+                } else {
+                    this.playSound('error');
+                    this.quizWrongCounts[stageNum]++;
+                    feedback.className = "text-sm font-bold text-rose-600";
+                    if (this.quizWrongCounts[stageNum] >= 2 && q.hint) {
+                        feedback.innerText = `❌ Belum tepat. Petunjuk: ${q.hint}`;
+                    } else {
+                        feedback.innerText = "❌ Belum tepat. Coba periksa kembali simulasi dan coba lagi.";
+                    }
+                }
+            }
+
+            submitQuiz1Step() { this.handleQuizAnswer(1, 2); }
+            submitQuiz2Step() { this.handleQuizAnswer(2, 3); }
+            submitQuiz3Step() { this.handleQuizAnswer(3, 4); }
+            submitQuiz4Step() { this.handleQuizAnswer(4, 5); }
+            submitQuiz5Step() { this.handleQuizAnswer(5, 6); }
+            submitQuiz6Step() { this.handleQuizAnswer(6, 7); }
+
+            // --- TAHAP 2 ---
+            updateT2() {
+                const vA = parseFloat(document.getElementById('v1-slider').value);
+                const zoom = parseFloat(document.getElementById('zoom1-slider').value);
+                const isCarB = document.getElementById('toggle-car-b-misi2')?.checked;
+                const vB = isCarB ? parseFloat(document.getElementById('vB-slider').value) : 0;
+
+                document.getElementById('v1-val').innerText = `${vA > 0 ? '+' : ''}${vA} m/s`;
+                document.getElementById('speedometer-badge').innerText = `Kelajuan A: ${Math.abs(vA)} m/s (${vA < 0 ? 'Kiri' : (vA > 0 ? 'Kanan' : 'Diam')})`;
+                document.getElementById('zoom1-val').innerText = `${zoom} m`;
+
+                const carBControls = document.getElementById('car-b-controls-misi2');
+                const posBDisplay = document.getElementById('pos-car-b-display');
+                if (carBControls) carBControls.classList.toggle('hidden', !isCarB);
+                if (posBDisplay) posBDisplay.classList.toggle('hidden', !isCarB);
+                if (isCarB) {
+                    document.getElementById('vB-val').innerText = `${vB > 0 ? '+' : ''}${vB} m/s`;
+                }
+
+                const sA = vA * this.t2_time;
+                const sB = vB * this.t2_time;
+
+                document.getElementById('t1-timer').innerText = `${this.t2_time.toFixed(1)} s`;
+                document.getElementById('t1-pos').innerText = `${sA.toFixed(1)} m`;
+                if (isCarB) document.getElementById('t1-pos-b').innerText = `${sB.toFixed(1)} m`;
+
+                this.renderTrackSVG('track-container-1', 0, vA, this.t2_time, zoom, isCarB, vB);
+            }
+
+            startT2() {
+                if (!this.t2_running) {
+                    this.playSound('click');
+                    this.t2_running = true;
+                    this.t2_interval = setInterval(() => {
+                        this.t2_time += 0.1;
+                        this.updateT2();
+                    }, 100);
+                }
+            }
+
+            pauseT2() {
+                this.playSound('click');
+                this.t2_running = false;
+                clearInterval(this.t2_interval);
+            }
+
+            resetT2() {
+                this.pauseT2();
+                this.t2_time = 0.0;
+                this.updateT2();
+            }
+
+            // --- TAHAP 3 ---
+            updateT3() {
+                const s0 = parseFloat(document.getElementById('s0-3-slider').value);
+                const v = parseFloat(document.getElementById('v3-slider').value);
+                const t = parseFloat(document.getElementById('t3-slider').value);
+
+                document.getElementById('s0-3-val').innerText = `${s0} m`;
+                document.getElementById('v3-val').innerText = `${v} m/s`;
+                document.getElementById('t3-val').innerText = `${t.toFixed(1)} s`;
+
+                const s = s0 + (v * t);
+                document.getElementById('t3-pos-display').innerText = `${s.toFixed(1)} m`;
+                this.renderTrackSVG('track-container-3', s0, v, t, 300);
+            }
+
+            // --- TAHAP 4 ---
+            updateT4() {
+                const s0 = parseFloat(document.getElementById('s0-2-slider').value);
+                const v = parseFloat(document.getElementById('v2-slider').value);
+                const t = parseFloat(document.getElementById('t2-slider').value);
+
+                document.getElementById('s0-2-val').innerText = `${s0} m`;
+                document.getElementById('v2-val').innerText = `${v} m/s`;
+                document.getElementById('t2-val').innerText = `${t.toFixed(1)} s`;
+
+                const s = s0 + (v * t);
+                document.getElementById('t2-area-calc').innerText = `s = ${s0}m + (${v} m/s × ${t.toFixed(1)} s)`;
+                document.getElementById('t2-pos-display').innerText = `${s.toFixed(1)} m`;
+                this.renderTrackSVG('track-container-2', s0, v, t, 300);
+            }
+
+            // --- TAHAP 5 ---
+            updateT5() {
+                const v = parseFloat(document.getElementById('v6-slider').value);
+                const t = parseFloat(document.getElementById('t6-slider').value);
+
+                document.getElementById('v6-val').innerText = `${v > 0 ? '+' : ''}${v} m/s`;
+                document.getElementById('t6-val').innerText = `${t.toFixed(1)} s`;
+
+                const area = v * t;
+                document.getElementById('t6-area-display').innerText = `Luas = ${area.toFixed(1)} m`;
+
+                this.renderVtGraphSVG('graph-container-vt', v, t);
+            }
+
+            // --- TAHAP 6 ---
+            updateT6() {
+                const s0 = parseFloat(document.getElementById('s0-4-slider').value);
+                const v = parseFloat(document.getElementById('v4-slider').value);
+                const t = parseFloat(document.getElementById('t4-slider').value);
+
+                document.getElementById('s0-4-val').innerText = `${s0} m`;
+                document.getElementById('v4-val').innerText = `${v} m/s`;
+                document.getElementById('t4-val').innerText = `${t.toFixed(1)} s`;
+
+                const s = s0 + (v * t);
+                const latexEl = document.getElementById('t4-latex-display');
+                latexEl.innerHTML = `\\[s(${t.toFixed(1)}) = ${s0} + (${v} \\times ${t.toFixed(1)}) = \\mathbf{${s.toFixed(1)}\\text{ m}}\\]`;
+                if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([latexEl]);
+
+                this.renderTrackSVG('track-container-4', s0, v, t, 300);
+                this.renderGraphSVG('graph-container-4', s0, v, t);
+            }
+
+            // --- TAHAP 7 ---
+            updateT7() {
+                const s0 = parseFloat(document.getElementById('s0-7-slider').value);
+                const v = parseFloat(document.getElementById('v7-slider').value);
+                const t = parseFloat(document.getElementById('t7-slider').value);
+
+                document.getElementById('s0-7-val').innerText = `${s0} m`;
+                document.getElementById('v7-val').innerText = `${v} m/s`;
+                document.getElementById('t7-val').innerText = `${t.toFixed(1)} s`;
+
+                const s = s0 + (v * t);
+                document.getElementById('t7-step-calc').innerHTML = `
+                    <div>s(t) = s₀ + (v · t)</div>
+                    <div>s(${t.toFixed(1)}) = ${s0} + (${v} · ${t.toFixed(1)})</div>
+                    <div class="font-black text-purple-700">s(${t.toFixed(1)}) = ${s0} + (${(v * t).toFixed(1)}) = ${s.toFixed(1)} m</div>
+                `;
+
+                this.renderTrackSVG('track-container-7', s0, v, t, 300);
+                this.renderGraphSVG('graph-container-7', s0, v, t);
+            }
+
+            setScenario(num) {
+                this.playSound('click');
+                if (num === 1) {
+                    document.getElementById('s0-7-slider').value = 0;
+                    document.getElementById('v7-slider').value = 10;
+                    document.getElementById('t7-slider').value = 5.0;
+                } else if (num === 2) {
+                    document.getElementById('s0-7-slider').value = 0;
+                    document.getElementById('v7-slider').value = -10;
+                    document.getElementById('t7-slider').value = 5.0;
+                } else if (num === 3) {
+                    document.getElementById('s0-7-slider').value = 20;
+                    document.getElementById('v7-slider').value = 10;
+                    document.getElementById('t7-slider').value = 5.0;
+                }
+                this.updateT7();
+            }
+
+            resetScenario() {
+                this.playSound('click');
+                document.getElementById('s0-7-slider').value = 0;
+                document.getElementById('v7-slider').value = 0;
+                document.getElementById('t7-slider').value = 0.0;
+                this.updateT7();
+            }
+
+            toggleGraphT7() {
+                const isChecked = document.getElementById('toggle-graph-t7').checked;
+                document.getElementById('t7-graph-wrapper').classList.toggle('hidden', !isChecked);
+            }
+
+            recordLKMData() {
+                this.playSound('click');
+                const s0 = parseFloat(document.getElementById('s0-7-slider').value);
+                const v = parseFloat(document.getElementById('v7-slider').value);
+                const t = parseFloat(document.getElementById('t7-slider').value);
+                const s = s0 + (v * t);
+
+                this.lkmData.push({
+                    no: this.lkmData.length + 1,
+                    s0,
+                    v,
+                    t: t.toFixed(1),
+                    s: s.toFixed(1)
+                });
+                this.renderLKMTable();
+            }
+
+            clearLKMData() {
+                this.playSound('click');
+                this.lkmData = [];
+                this.renderLKMTable();
+            }
+
+            renderLKMTable() {
+                const tbody = document.getElementById('lkm-table-body');
+                if (this.lkmData.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400 italic font-sans font-medium">Belum ada data pengamatan yang dicatat.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = this.lkmData.map(d => `
+                    <tr class="hover:bg-purple-50/60 transition">
+                        <td class="p-3.5 text-center font-bold text-slate-400">${d.no}</td>
+                        <td class="p-3.5">${d.s0} m</td>
+                        <td class="p-3.5">${d.v} m/s</td>
+                        <td class="p-3.5">${d.t} s</td>
+                        <td class="p-3.5 font-black text-purple-700">${d.s} m</td>
+                    </tr>
+                `).join('');
+            }
+
+            unlockNextStage(nextId) {
+                if (nextId > this.maxUnlocked) this.maxUnlocked = nextId;
+                setTimeout(() => this.goToStage(nextId), 1100);
+            }
+
+            updateCurrentStageView() {
+                this.renderCurrentStage();
+            }
+
+            // --- VISUAL KARTU FORENSIK ---
+            selectCard(category, id) {
+                this.playSound('click');
+                this.selectedCards[category] = id;
+
+                document.querySelectorAll(`#card-group-${category} .case-card`).forEach(btn => {
+                    btn.classList.remove('border-purple-500', 'bg-purple-100/60', 'ring-2', 'ring-purple-400');
+                    btn.classList.add('border-slate-200', 'bg-white');
+                });
+
+                const cardEl = document.getElementById(`card-${category.charAt(0)}-${id}`);
+                if (cardEl) {
+                    cardEl.classList.remove('border-slate-200', 'bg-white');
+                    cardEl.classList.add('border-purple-500', 'bg-purple-100/60', 'ring-2', 'ring-purple-400');
+                }
+            }
+
+            verifyCaseboardCards() {
+                const feedback = document.getElementById('caseboard-feedback');
+                const { statement, graph, equation } = this.selectedCards;
+
+                if (!statement || !graph || !equation) {
+                    this.playSound('error');
+                    feedback.className = "text-xs font-bold text-amber-600";
+                    feedback.innerText = "⚠️ Pilih 1 kartu dari setiap baris terlebih dahulu!";
+                    return;
+                }
+
+                if (statement === graph && graph === equation) {
+                    this.playSound('success');
+                    feedback.className = "text-xs font-bold text-emerald-600 flex items-center gap-1.5";
+                    feedback.innerHTML = `<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase stamp-solved">TERPECAHKAN!</span> Bukti Forensik Cocok (+50 XP)`;
+                    if (!this.caseboardSolved) {
+                        this.addXP(50);
+                        this.caseboardSolved = true;
+                        this.showSubtleCelebration("Bukti Forensik Terpecahkan!", "Ketiga kartu kasus cocok sempurna (+50 XP).", "🔍");
+                    }
+                } else {
+                    this.playSound('error');
+                    feedback.className = "text-xs font-bold text-rose-600";
+                    feedback.innerText = "❌ Kombinasi bukti belum serasi. Coba pilih kartu pasangan yang lain!";
+                }
+            }
+
+            // --- SPEED TRAP CHALLENGE ---
+            setupSpeedTrapChallenge() {
+                this.playSound('click');
+                const presetS0 = [-40, -20, 0, 20][Math.floor(Math.random() * 4)];
+                const presetT = [2, 4, 5][Math.floor(Math.random() * 3)];
+                const targetV = [5, 10, 15, -5, -10][Math.floor(Math.random() * 5)];
+                const targetS = presetS0 + (targetV * presetT);
+
+                this.speedTrapData = { s0: presetS0, t: presetT, targetV, targetS };
+                this.speedTrapSolved = false;
+
+                document.getElementById('s0-7-slider').value = presetS0;
+                document.getElementById('t7-slider').value = presetT;
+                document.getElementById('v7-slider').value = 0;
+                document.getElementById('v-speedtrap-slider').value = 0;
+                document.getElementById('v-speedtrap-val').innerText = "0 m/s";
+
+                document.getElementById('speedtrap-target-badge').innerText = `Target: s = ${targetS}m pada t = ${presetT}s (Awal s₀ = ${presetS0}m)`;
+                document.getElementById('speedtrap-hint').innerText = `Tugas: Atur slider kecepatan (v) agar pada t = ${presetT}s, mobil mendarat tepat di s = ${targetS}m!`;
+
+                this.updateT7();
+            }
+
+            onSpeedTrapSliderChange(val) {
+                const vVal = parseFloat(val);
+                document.getElementById('v-speedtrap-val').innerText = `${vVal > 0 ? '+' : ''}${vVal} m/s`;
+                document.getElementById('v7-slider').value = vVal;
+                this.updateT7();
+            }
+
+            submitSpeedTrapToTable() {
+                if (!this.speedTrapData) {
+                    this.playSound('error');
+                    this.showSubtleCelebration("Ambil Skenario Dulu", "Klik tombol 'Ambil Skenario Misi Pencegatan' terlebih dahulu.", "🎲");
+                    return;
+                }
+
+                const vUser = parseFloat(document.getElementById('v-speedtrap-slider').value);
+                const sFinal = this.speedTrapData.s0 + (vUser * this.speedTrapData.t);
+
+                this.recordLKMData();
+
+                if (Math.abs(sFinal - this.speedTrapData.targetS) < 0.1) {
+                    this.playSound('success');
+                    if (!this.speedTrapSolved) {
+                        this.addXP(50);
+                        this.speedTrapSolved = true;
+                        this.showSubtleCelebration("Target Tercegat!", `Mobil mendarat tepat di ${sFinal}m (+50 XP).`, "🎯");
+                    }
+                    document.getElementById('speedtrap-hint').innerHTML = `<span class="text-emerald-600 font-bold">✓ Tepat! Mobil mendarat di ${sFinal}m! (+50 XP)</span>`;
+                } else {
+                    this.playSound('error');
+                    document.getElementById('speedtrap-hint').innerHTML = `<span class="text-rose-600 font-bold">❌ Mobil belum mencegat di ${this.speedTrapData.targetS}m (saat ini ${sFinal}m). Coba ubah kecepatan (v)!</span>`;
+                }
+            }
+
+            // --- SVG RENDERER LINTASAN HORIZONTAL ---
+            renderTrackSVG(containerId, s0, v, t, maxX = 300, isCarB = false, vB = 0) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                const width = container.clientWidth || 600;
+                const height = 195;
+                const centerY = 122;
+
+                const cam = this.trackCamera[containerId] || { zoom: 1.0, panX: 0 };
+                const isStrobe = document.getElementById('toggle-strobe')?.checked;
+
+                const currentSA = s0 + (v * t);
+                const currentSB = (vB * t);
+
+                const pad = 42;
+                const baseSpan = width - 2 * pad;
+                const mapX = (xVal) => {
+                    const norm = (xVal + maxX) / (2 * maxX);
+                    const rawX = pad + norm * baseSpan;
+                    return (width / 2) + (rawX - width / 2) * cam.zoom + cam.panX;
+                };
+
+                const carAX = mapX(currentSA);
+                const carBX = mapX(currentSB);
+                const pos0X = mapX(0);
+                const posS0X = mapX(s0);
+
+                let tickStep = 50;
+                if (maxX <= 100 || cam.zoom >= 1.6) tickStep = 20;
+                if (maxX <= 50 || cam.zoom >= 2.5) tickStep = 10;
+
+                const roadOffset = ((v * t * 15 * cam.zoom) % 40 + 40) % 40;
+
+                let ticksSVG = '';
+                for (let x = -maxX; x <= maxX; x += tickStep) {
+                    const tx = mapX(x);
+                    if (tx >= -30 && tx <= width + 30) {
+                        ticksSVG += `
+                            <line x1="${tx}" y1="${centerY - 7}" x2="${tx}" y2="${centerY + 7}" stroke="#94A3B8" stroke-width="1.5"/>
+                            <text x="${tx}" y="${centerY + 26}" font-size="10" fill="#64748B" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="600">${x}m</text>
+                        `;
+                    }
+                }
+
+                // Pemandangan Kota, Kafe/Rumah & Taman yang Selaras di Latar Jalan
+                const xWest = mapX(-110);
+                const xEast = mapX(110);
+                const scenerySVG = `
+                    <g fill="#FFFFFF" opacity="0.75">
+                        <ellipse cx="${width * 0.22}" cy="24" rx="22" ry="8"/>
+                        <ellipse cx="${width * 0.25}" cy="20" rx="14" ry="7"/>
+                        <ellipse cx="${width * 0.78}" cy="28" rx="24" ry="8"/>
+                        <ellipse cx="${width * 0.75}" cy="24" rx="14" ry="7"/>
+                    </g>
+
+                    <!-- Rumah & Bangunan Kota di Sisi Kiri Jalan -->
+                    <g transform="translate(${xWest}, ${centerY - 24})" opacity="0.88">
+                        <rect x="-26" y="-22" width="22" height="22" rx="3" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="1.2"/>
+                        <polygon points="-29,-22 -15,-32 -1,-22" fill="#FDA4AF"/>
+                        <rect x="2" y="-32" width="18" height="32" rx="3" fill="#DDD6FE"/>
+                        <text x="-4" y="-37" font-size="8.5" font-weight="700" fill="#475569" text-anchor="middle">🏠 Rumah</text>
+                    </g>
+
+                    <!-- Kafe & Taman di Sisi Kanan Jalan -->
+                    <g transform="translate(${xEast}, ${centerY - 24})" opacity="0.9">
+                        <rect x="-26" y="-22" width="24" height="22" rx="3" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.2"/>
+                        <rect x="-28" y="-25" width="28" height="4" fill="#F59E0B"/>
+                        <rect x="4" y="-8" width="4" height="8" fill="#92400E"/>
+                        <circle cx="6" cy="-15" r="11" fill="#86EFAC"/>
+                        <circle cx="23" cy="-12" r="9" fill="#4ADE80"/>
+                        <text x="2" y="-32" font-size="8.5" font-weight="700" fill="#475569" text-anchor="middle">☕ Kafe & 🌳 Taman</text>
+                    </g>
+
+                    <g transform="translate(${pos0X}, ${centerY - 26})">
+                        <line x1="0" y1="0" x2="0" y2="-24" stroke="#64748B" stroke-width="2"/>
+                        <rect x="-19" y="-38" width="38" height="15" rx="4" fill="#1E293B"/>
+                        <text x="0" y="-28" font-size="8.5" font-weight="800" fill="#F8FAFC" text-anchor="middle">Pos 0m</text>
+                    </g>
+                `;
+
+                let s0MarkerSVG = '';
+                if (s0 !== 0) {
+                    s0MarkerSVG = `
+                        <g transform="translate(${posS0X}, ${centerY + 34})">
+                            <polygon points="0,-6 -4,0 4,0" fill="#7C3AED"/>
+                            <text x="0" y="10" font-size="9" font-weight="800" fill="#7C3AED" text-anchor="middle">s₀=${s0}m</text>
+                        </g>
+                    `;
+                }
+
+                let strobeSVG = '';
+                if (isStrobe && t > 0) {
+                    for (let st = 1; st <= Math.floor(t); st++) {
+                        const sStrobe = s0 + (v * st);
+                        const xStrobe = mapX(sStrobe);
+                        strobeSVG += `
+                            <g transform="translate(${xStrobe}, ${centerY - 12})" opacity="0.4">
+                                <rect x="-14" y="0" width="28" height="11" rx="4" fill="#A855F7"/>
+                                <circle cx="-7" cy="11" r="2.8" fill="#334155"/>
+                                <circle cx="7" cy="11" r="2.8" fill="#334155"/>
+                                <text x="0" y="-4" font-size="8" font-weight="bold" fill="#7C3AED" text-anchor="middle">t=${st}s</text>
+                            </g>
+                        `;
+                    }
+                }
+
+                let carBSVG = '';
+                if (isCarB && containerId === 'track-container-1') {
+                    const facingB = vB < 0 ? -1 : 1;
+                    carBSVG = `
+                        <g transform="translate(${carBX}, ${centerY - 46})">
+                            <g transform="scale(${facingB}, 1)">
+                                <rect x="-21" y="4" width="42" height="17" rx="6" fill="#0EA5E9" stroke="#0369A1" stroke-width="1.2"/>
+                                <path d="M -13 4 L -7 -3 L 9 -3 L 15 4 Z" fill="#E0F2FE"/>
+                                <circle cx="7" cy="0.5" r="1.4" fill="#0F172A"/>
+                                <circle cx="-11" cy="21" r="4" fill="#334155"/>
+                                <circle cx="11" cy="21" r="4" fill="#334155"/>
+                            </g>
+                            <text x="0" y="-8" font-size="10" font-weight="bold" fill="#0284C7" text-anchor="middle">Mobil B (${currentSB.toFixed(1)}m)</text>
+                        </g>
+                    `;
+                }
+
+                let vectorSVG = '';
+                if (v !== 0) {
+                    const dir = v > 0 ? 1 : -1;
+                    const arrowLen = Math.min(Math.abs(v) * 2.4, 68);
+                    const arrowEndX = carAX + (dir * arrowLen);
+                    const arrowColor = v > 0 ? '#10B981' : '#F43F5E';
+                    vectorSVG = `
+                        <defs>
+                            <marker id="arrow-${containerId}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="${arrowColor}"/>
+                            </marker>
+                        </defs>
+                        <line x1="${carAX}" y1="${centerY - 38}" x2="${arrowEndX}" y2="${centerY - 38}" stroke="${arrowColor}" stroke-width="3" marker-end="url(#arrow-${containerId})"/>
+                        <text x="${carAX + (dir * arrowLen / 2)}" y="${centerY - 47}" font-size="10.5" font-weight="800" fill="${arrowColor}" text-anchor="middle">v = ${v > 0 ? '+' : ''}${v} m/s</text>
+                    `;
+                }
+
+                const wheelRot = (v * t * 80) % 360;
+                const facingA = v < 0 ? -1 : 1;
+
+                const carExpressionOverlay = v === 0
+                    ? `<text x="16" y="-8" font-size="10" font-weight="800" fill="#6366F1" opacity="0.85">zZz</text>`
+                    : `
+                        <g transform="scale(${facingA}, 1)" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" opacity="0.8">
+                            <line x1="-26" y1="8" x2="-34" y2="8"/>
+                            <line x1="-28" y1="14" x2="-38" y2="14"/>
+                        </g>
+                      `;
+
+                const cabinEyeSVG = v === 0
+                    ? `<line x1="4" y1="1" x2="9" y2="1" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>`
+                    : `<circle cx="7" cy="0.5" r="1.6" fill="#0F172A"/><circle cx="7.6" cy="0" r="0.5" fill="#FFFFFF"/>`;
+
+                container.innerHTML = `
+                    <svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" class="overflow-hidden select-none">
+                        ${scenerySVG}
+                        <rect x="0" y="${centerY - 24}" width="${width}" height="48" fill="#E2E8F0" rx="10"/>
+                        <line x1="0" y1="${centerY - 24}" x2="${width}" y2="${centerY - 24}" stroke="#CBD5E1" stroke-width="1.5"/>
+                        <line x1="0" y1="${centerY + 24}" x2="${width}" y2="${centerY + 24}" stroke="#CBD5E1" stroke-width="1.5"/>
+                        <line x1="0" y1="${centerY}" x2="${width}" y2="${centerY}" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="16,12" stroke-dashoffset="${-roadOffset}"/>
+
+                        ${ticksSVG}
+                        ${s0MarkerSVG}
+                        ${strobeSVG}
+                        ${carBSVG}
+                        ${vectorSVG}
+
+                        <g transform="translate(${carAX}, ${centerY - 23})">
+                            ${carExpressionOverlay}
+                            <g transform="scale(${facingA}, 1)">
+                                <rect x="-22" y="5" width="44" height="18" rx="6" fill="#A855F7" stroke="#6B21A8" stroke-width="1.4"/>
+                                <path d="M -13 5 L -7 -3 L 9 -3 L 15 5 Z" fill="#8B5CF6"/>
+                                <path d="M -4 -1.5 L 8 -1.5 L 12.5 4 L -4 4 Z" fill="#E0F2FE"/>
+                                ${cabinEyeSVG}
+                                <rect x="20" y="9" width="2.5" height="5" rx="1" fill="#FEF08A"/>
+                                <g transform="translate(-11, 23)">
+                                    <circle cx="0" cy="0" r="5" fill="#1E293B"/>
+                                    <line x1="0" y1="-5" x2="0" y2="5" stroke="#CBD5E1" stroke-width="1.4" transform="rotate(${wheelRot})"/>
+                                </g>
+                                <g transform="translate(11, 23)">
+                                    <circle cx="0" cy="0" r="5" fill="#1E293B"/>
+                                    <line x1="0" y1="-5" x2="0" y2="5" stroke="#CBD5E1" stroke-width="1.4" transform="rotate(${wheelRot})"/>
+                                </g>
+                            </g>
+                            <text x="0" y="-11" font-size="11" font-weight="800" fill="#6B21A8" text-anchor="middle">Mobil = ${currentSA.toFixed(1)}m</text>
+                        </g>
+                    </svg>
+                `;
+            }
+
+            renderGraphSVG(containerId, s0, v, currentT) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                const width = container.clientWidth || 550;
+                const height = 240;
+                const padL = 45, padR = 25, padT = 20, padB = 35;
+                const maxS = 300, minS = -300;
+
+                const mapT = (tVal) => padL + (tVal / 10) * (width - padL - padR);
+                const mapS = (sVal) => padT + (1 - (sVal - minS) / (maxS - minS)) * (height - padT - padB);
+
+                const startX = mapT(0);
+                const startY = mapS(s0);
+                const endX = mapT(10);
+                const endY = mapS(s0 + v * 10);
+
+                const currentX = mapT(currentT);
+                const currentS = s0 + (v * currentT);
+                const currentY = mapS(currentS);
+
+                let yTicksSVG = '';
+                [-300, -200, -100, 0, 100, 200, 300].forEach(sTick => {
+                    const py = mapS(sTick);
+                    yTicksSVG += `
+                        <line x1="${padL - 4}" y1="${py}" x2="${padL}" y2="${py}" stroke="#475569" stroke-width="1.5"/>
+                        <line x1="${padL}" y1="${py}" x2="${width - padR}" y2="${py}" stroke="#1e293b" stroke-width="1"/>
+                        <text x="${padL - 8}" y="${py + 4}" font-size="9" fill="#94a3b8" text-anchor="end">${sTick}</text>
+                    `;
+                });
+
+                let xTicksSVG = '';
+                [0, 2, 4, 6, 8, 10].forEach(tTick => {
+                    const px = mapT(tTick);
+                    xTicksSVG += `
+                        <line x1="${px}" y1="${height - padB}" x2="${px}" y2="${height - padB + 4}" stroke="#475569" stroke-width="1.5"/>
+                        <text x="${px}" y="${height - padB + 16}" font-size="9" fill="#94a3b8" text-anchor="middle">${tTick}s</text>
+                    `;
+                });
+
+                let gradientTriangleSVG = '';
+                const isGradientChecked = document.getElementById('show-gradient-t6')?.checked;
+                if (containerId === 'graph-container-4' && isGradientChecked && currentT > 0.5) {
+                    const deltaS = v * currentT;
+                    gradientTriangleSVG = `
+                        <polygon points="${startX},${startY} ${currentX},${startY} ${currentX},${currentY}" fill="rgba(168, 85, 247, 0.15)" stroke="#A855F7" stroke-width="1.5" stroke-dasharray="3"/>
+                        <text x="${(startX + currentX) / 2}" y="${startY + 14}" font-size="10" font-weight="bold" fill="#38BDF8" text-anchor="middle">Δt = ${currentT.toFixed(1)}s</text>
+                        <text x="${currentX + (v >= 0 ? 8 : -8)}" y="${(startY + currentY) / 2}" font-size="10" font-weight="bold" fill="#F43F5E" text-anchor="${v >= 0 ? 'start' : 'end'}">Δs = ${deltaS.toFixed(1)}m</text>
+                        <rect x="${Math.min(currentX - 60, width - 130)}" y="${Math.max(currentY - 45, 10)}" width="125" height="18" rx="4" fill="#6B21A8" opacity="0.95"/>
+                        <text x="${Math.min(currentX + 2, width - 68)}" y="${Math.max(currentY - 32, 23)}" font-size="10" font-weight="bold" fill="#FEF08A" text-anchor="middle">Gradien v = Δs/Δt = ${v} m/s</text>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <svg id="svg-${containerId}" width="100%" height="${height}" viewBox="0 0 ${width} ${height}">
+                        ${yTicksSVG}
+                        ${xTicksSVG}
+                        ${gradientTriangleSVG}
+                        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${height - padB}" stroke="#64748b" stroke-width="2"/>
+                        <line x1="${padL}" y1="${height - padB}" x2="${width - padR}" y2="${height - padB}" stroke="#64748b" stroke-width="2"/>
+                        <line x1="${startX}" y1="${startY}" x2="${endX}" y2="${endY}" stroke="#A855F7" stroke-width="3.5" stroke-linecap="round"/>
+                        <line x1="${currentX}" y1="${height - padB}" x2="${currentX}" y2="${currentY}" stroke="#F43F5E" stroke-width="1.5" stroke-dasharray="4"/>
+                        <line x1="${padL}" y1="${currentY}" x2="${currentX}" y2="${currentY}" stroke="#F43F5E" stroke-width="1.5" stroke-dasharray="4"/>
+                        <circle cx="${currentX}" cy="${currentY}" r="6" fill="#F43F5E" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="${Math.min(currentX + 8, width - 110)}" y="${Math.max(currentY - 25, 5)}" width="100" height="20" rx="4" fill="#0f172a" opacity="0.9"/>
+                        <text x="${Math.min(currentX + 58, width - 60)}" y="${Math.max(currentY - 11, 19)}" font-size="10" font-weight="bold" fill="#38bdf8" text-anchor="middle">(${currentT.toFixed(1)}s, ${currentS.toFixed(1)}m)</text>
+                    </svg>
+                `;
+
+                const svgEl = document.getElementById(`svg-${containerId}`);
+                if (svgEl) {
+                    svgEl.onmousemove = (e) => {
+                        const rect = svgEl.getBoundingClientRect();
+                        const mouseX = e.clientX - rect.left;
+                        const svgWidth = rect.width;
+                        const scale = width / svgWidth;
+                        const xInSvg = mouseX * scale;
+                        if (xInSvg >= padL && xInSvg <= width - padR) {
+                            const hoverT = ((xInSvg - padL) / (width - padL - padR)) * 10;
+                            if (containerId === 'graph-container-4') {
+                                document.getElementById('t4-slider').value = hoverT.toFixed(1);
+                                this.updateT6();
+                            } else if (containerId === 'graph-container-7') {
+                                document.getElementById('t7-slider').value = hoverT.toFixed(1);
+                                this.updateT7();
+                            }
+                        }
+                    };
+                }
+            }
+
+            renderVtGraphSVG(containerId, v, currentT) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                const width = container.clientWidth || 550;
+                const height = 240;
+                const padL = 45, padR = 25, padT = 20, padB = 35;
+                const maxV = 25, minV = -25;
+
+                const mapT = (tVal) => padL + (tVal / 10) * (width - padL - padR);
+                const mapV = (vVal) => padT + (1 - (vVal - minV) / (maxV - minV)) * (height - padT - padB);
+
+                const zeroY = mapV(0);
+                const vY = mapV(v);
+                const x0 = mapT(0);
+                const xCurr = mapT(currentT);
+                const xEnd = mapT(10);
+
+                const areaX = Math.min(x0, xCurr);
+                const areaW = Math.abs(xCurr - x0);
+                const areaY = Math.min(zeroY, vY);
+                const areaH = Math.abs(vY - zeroY);
+                const areaColor = v >= 0 ? 'rgba(16, 185, 129, 0.32)' : 'rgba(244, 63, 94, 0.32)';
+                const strokeColor = v >= 0 ? '#10B981' : '#F43F5E';
+                const deltaS = v * currentT;
+
+                let vTicksSVG = '';
+                [-20, -10, 0, 10, 20].forEach(vTick => {
+                    const py = mapV(vTick);
+                    vTicksSVG += `
+                        <line x1="${padL - 4}" y1="${py}" x2="${padL}" y2="${py}" stroke="#475569" stroke-width="1.5"/>
+                        <line x1="${padL}" y1="${py}" x2="${width - padR}" y2="${py}" stroke="#1e293b" stroke-width="1"/>
+                        <text x="${padL - 8}" y="${py + 4}" font-size="9" fill="#94a3b8" text-anchor="end">${vTick}</text>
+                    `;
+                });
+
+                let tTicksSVG = '';
+                [0, 2, 4, 6, 8, 10].forEach(tTick => {
+                    const px = mapT(tTick);
+                    tTicksSVG += `
+                        <line x1="${px}" y1="${height - padB}" x2="${px}" y2="${height - padB + 4}" stroke="#475569" stroke-width="1.5"/>
+                        <text x="${px}" y="${height - padB + 16}" font-size="9" fill="#94a3b8" text-anchor="middle">${tTick}s</text>
+                    `;
+                });
+
+                let areaDimensionLabels = '';
+                if (currentT > 0.5) {
+                    areaDimensionLabels = `
+                        <text x="${areaX + areaW / 2}" y="${zeroY + (v >= 0 ? 14 : -8)}" font-size="10" font-weight="bold" fill="#38BDF8" text-anchor="middle">t = ${currentT.toFixed(1)}s</text>
+                        <text x="${areaX + (xCurr >= x0 ? -6 : areaW + 6)}" y="${areaY + areaH / 2}" font-size="10" font-weight="bold" fill="${strokeColor}" text-anchor="${xCurr >= x0 ? 'end' : 'start'}">v = ${v}m/s</text>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <svg id="svg-${containerId}" width="100%" height="${height}" viewBox="0 0 ${width} ${height}">
+                        <defs>
+                            <pattern id="mini-grid-vt" width="12" height="12" patternUnits="userSpaceOnUse">
+                                <path d="M 12 0 L 0 0 0 12" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+                            </pattern>
+                        </defs>
+                        ${vTicksSVG}
+                        ${tTicksSVG}
+                        <rect x="${areaX}" y="${areaY}" width="${areaW}" height="${areaH}" fill="${areaColor}"/>
+                        <rect x="${areaX}" y="${areaY}" width="${areaW}" height="${areaH}" fill="url(#mini-grid-vt)" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="4,2"/>
+                        ${areaDimensionLabels}
+                        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${height - padB}" stroke="#64748b" stroke-width="2"/>
+                        <line x1="${padL}" y1="${height - padB}" x2="${width - padR}" y2="${height - padB}" stroke="#64748b" stroke-width="2"/>
+                        <line x1="${padL}" y1="${zeroY}" x2="${width - padR}" y2="${zeroY}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3"/>
+                        <line x1="${x0}" y1="${vY}" x2="${xEnd}" y2="${vY}" stroke="#34D399" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="${xCurr}" cy="${vY}" r="6" fill="#F59E0B" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="${width - padR - 165}" y="${padT + 2}" width="160" height="20" rx="5" fill="#0F172A" opacity="0.9"/>
+                        <text x="${width - padR - 85}" y="${padT + 16}" font-size="10" font-weight="bold" fill="#34D399" text-anchor="middle">Luas (Δs) = v×t = ${deltaS.toFixed(1)} m</text>
+                    </svg>
+                `;
+
+                const svgEl = document.getElementById(`svg-${containerId}`);
+                if (svgEl) {
+                    svgEl.onmousemove = (e) => {
+                        const rect = svgEl.getBoundingClientRect();
+                        const mouseX = e.clientX - rect.left;
+                        const svgWidth = rect.width;
+                        const scale = width / svgWidth;
+                        const xInSvg = mouseX * scale;
+                        if (xInSvg >= padL && xInSvg <= width - padR) {
+                            const hoverT = ((xInSvg - padL) / (width - padL - padR)) * 10;
+                            document.getElementById('t6-slider').value = hoverT.toFixed(1);
+                            this.updateT5();
+                        }
+                    };
+                }
+            }
+        }
+
+        window.app = new GLBApp();
+    </script>
+</body>
+</html>
